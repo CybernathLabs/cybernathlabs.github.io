@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE WAY: A Journey Through James</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --parchment-bg: #f6eedc;
+      --parchment-edge: #d8c39b;
+      --ink-dark: #2c1e12;
+      --ink-muted: #614830;
+      --gold-accent: #c88d2c;
+      --gold-bright: #f4c45d;
+      --terracotta: #a94c32;
+      --olive: #4c6438;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a120b;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink-dark);
+      touch-action: none;
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Parchment UI panels */
+    .parchment-card {
+      background:
+        radial-gradient(ellipse at top left, rgba(255,250,235,0.96), rgba(240,224,188,0.96)),
+        linear-gradient(180deg, #f7efe0 0%, #e7d4ab 100%);
+      border: 2px solid #b59256;
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.55),
+        inset 0 0 28px rgba(139, 98, 42, 0.22);
+      border-radius: 16px;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #e5b24d 0%, #b97d1d 100%);
+      color: #261708;
+      border: 2px solid #f7d98e;
+      box-shadow: 0 5px 0 #754a0c, 0 8px 18px rgba(0,0,0,0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #754a0c, 0 4px 10px rgba(0,0,0,0.35);
+    }
+
+    .btn-stone {
+      background: linear-gradient(180deg, #5d4a36 0%, #3d2f21 100%);
+      color: #f6eedc;
+      border: 1.5px solid #9f8157;
+      box-shadow: 0 4px 0 #241910, 0 6px 14px rgba(0,0,0,0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-stone:hover { filter: brightness(1.1); }
+    .btn-stone:active { transform: translateY(2px); box-shadow: 0 2px 0 #241910; }
+
+    .hud-pill {
+      background: rgba(34, 23, 14, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(226, 184, 102, 0.45);
+      color: #f9eed4;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    }
+
+    /* Toast slide animation */
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -12px) scale(0.98); }
+    }
+    .toast-animate {
+      animation: toastIn 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Touch controls */
+    .touch-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: rgba(34, 23, 14, 0.58);
+      border: 2px solid rgba(244, 196, 93, 0.65);
+      color: #f7e6c4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+      backdrop-filter: blur(4px);
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(200, 141, 44, 0.85);
+      color: #241609;
+      transform: scale(0.94);
+    }
+
+    @media (min-width: 900px) {
+      #touchControls { opacity: 0.72; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto flex-wrap">
+      <!-- Hearts -->
+      <div class="hud-pill rounded-full px-3 py-1.5 flex items-center gap-1" id="heartsContainer" aria-label="Health"></div>
+      <!-- Chapter Info -->
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-medium flex items-center gap-2">
+        <span class="font-cinzel text-amber-300 font-bold" id="hudChapterNum">Ch. 1</span>
+        <span class="hidden sm:inline text-amber-100/90" id="hudChapterTitle">The Testing of Faith</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <!-- Scrolls Counter -->
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-200">
+        <span>📜</span>
+        <span id="hudScrolls">0/3</span>
+      </div>
+      <!-- Score -->
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-amber-100 hidden xs:flex items-center gap-1">
+        <span>✦</span>
+        <span id="hudScore">0</span>
+      </div>
+      <!-- Mute Button -->
+      <button id="btnMute" class="hud-pill rounded-full w-9 h-9 flex items-center justify-center text-sm hover:bg-amber-900/60 transition" title="Toggle Sound">🔊</button>
+      <!-- Menu Button -->
+      <button id="btnMenu" class="hud-pill rounded-full px-3 h-9 flex items-center justify-center text-xs font-semibold hover:bg-amber-900/60 transition">Menu</button>
+    </div>
+  </div>
+
+  <!-- Verse Scroll Toast Banner -->
+  <div id="scrollToast" class="hidden fixed top-16 sm:top-20 left-1/2 z-30 w-[92%] max-w-xl pointer-events-none">
+    <div class="parchment-card px-4 py-3 text-center">
+      <div class="font-cinzel text-xs sm:text-sm font-bold tracking-wider uppercase text-amber-800" id="toastRef">James 1:19</div>
+      <div class="text-sm sm:text-base font-semibold text-stone-900 mt-0.5 leading-snug" id="toastText"></div>
+      <div class="text-xs text-amber-900/85 mt-1 italic" id="toastTip"></div>
+    </div>
+  </div>
+
+  <!-- Small Info Toast (Checkpoint / Lever / Respawn) -->
+  <div id="miniToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+    <div class="hud-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-cinzel text-amber-200" id="miniToastText">Checkpoint Reached</div>
+  </div>
+
+  <!-- Touch / On-screen Controls -->
+  <div id="touchControls" class="hidden fixed bottom-4 left-0 right-0 z-20 px-4 sm:px-8 flex items-end justify-between pointer-events-none">
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <button id="touchLeft" class="touch-btn" aria-label="Move Left">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button id="touchRight" class="touch-btn" aria-label="Move Right">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div class="pointer-events-auto">
+      <button id="touchJump" class="touch-btn w-16 h-16" aria-label="Jump">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="titleScreen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-amber-950/60 via-stone-950/55 to-stone-950/80 backdrop-blur-[2px]">
+    <div class="parchment-card w-full max-w-2xl p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-900/10 border border-amber-700/30 text-xs font-semibold tracking-widest uppercase text-amber-900 mb-3">
+        A 5-Chapter Journey Through the Book of James
+      </div>
+      <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold tracking-wide text-stone-900 drop-shadow-sm">
+        THE WAY
+      </h1>
+      <p class="font-cinzel text-sm sm:text-lg text-amber-800 font-semibold mt-1">
+        A Journey Through James
+      </p>
+      <p class="text-xs sm:text-sm text-stone-700 max-w-md mx-auto mt-3 leading-relaxed">
+        Walk the ancient roads of Judea and the Mediterranean. Gather scrolls of wisdom, overcome doubt and pride, and practice steadfast faith in action.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
+        <button id="btnStartJourney" class="btn-gold font-cinzel font-bold text-base sm:text-lg px-8 py-3 rounded-xl w-full sm:w-auto">
+          Start Journey
+        </button>
+        <button id="btnOpenChapters" class="btn-stone font-cinzel font-semibold text-sm sm:text-base px-6 py-3 rounded-xl w-full sm:w-auto">
+          Chapter Select
+        </button>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-amber-800/20 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-stone-600">
+        <span><strong class="text-stone-800">Move:</strong> A/D or Arrows</span>
+        <span><strong class="text-stone-800">Jump:</strong> Space / W / Up</span>
+        <span><strong class="text-stone-800">Mobile:</strong> On-screen buttons</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Select Overlay -->
+  <div id="chapterSelect" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-7">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-cinzel text-2xl sm:text-3xl font-bold text-stone-900">Choose a Chapter</h2>
+          <p class="text-xs sm:text-sm text-stone-600">All five chapters are open so you can study and play freely.</p>
+        </div>
+        <button id="btnCloseChapters" class="btn-stone px-3.5 py-1.5 rounded-lg text-xs font-semibold">Back</button>
+      </div>
+      <div id="chapterGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="levelCompleteModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment-card w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-7 text-center">
+      <div class="text-xs font-bold uppercase tracking-widest text-amber-800" id="lcBadge">Chapter Complete</div>
+      <h2 class="font-cinzel text-2xl sm:text-3xl font-bold text-stone-900 mt-1" id="lcTitle">The Testing of Faith</h2>
+      <p class="text-xs sm:text-sm text-stone-700 mt-2 leading-relaxed" id="lcSummary"></p>
+
+      <div class="flex items-center justify-center gap-4 my-4 py-2.5 px-4 rounded-xl bg-amber-900/10 border border-amber-800/20">
+        <div class="text-sm font-semibold text-stone-800">📜 Scrolls: <span id="lcScrolls" class="text-amber-800">3/3</span></div>
+        <div class="text-sm font-semibold text-stone-800">✦ Score: <span id="lcScore" class="text-amber-800">0</span></div>
+        <div class="text-sm font-semibold text-stone-800" id="lcStarStatus">☆ Quiz Star</div>
+      </div>
+
+      <!-- Reflection Quiz -->
+      <div class="text-left bg-white/45 rounded-xl p-4 border border-amber-800/25">
+        <div class="font-cinzel text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Reflection Check</div>
+        <p class="text-sm font-semibold text-stone-900 mb-3" id="quizQuestion"></p>
+        <div id="quizOptions" class="flex flex-col gap-2"></div>
+        <p id="quizFeedback" class="hidden mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5"></p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-5">
+        <button id="btnReplayLevel" class="btn-stone font-cinzel text-sm font-semibold px-5 py-2.5 rounded-xl w-full sm:w-auto">Replay</button>
+        <button id="btnNextLevel" class="btn-gold font-cinzel text-sm sm:text-base font-bold px-7 py-2.5 rounded-xl w-full sm:w-auto">Next Chapter →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Out of Hearts Modal -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment-card w-full max-w-md p-6 text-center">
+      <div class="text-3xl mb-2">🕊️</div>
+      <h2 class="font-cinzel text-2xl font-bold text-stone-900">Keep Persevering</h2>
+      <p class="text-sm text-stone-700 mt-2 leading-relaxed">
+        Every trial teaches endurance. Rise again, steady your footing, and continue the walk.
+      </p>
+      <div class="flex items-center justify-center gap-3 mt-6">
+        <button id="btnRetryChapter" class="btn-gold font-cinzel font-bold px-6 py-2.5 rounded-xl">Try Again</button>
+        <button id="btnGameOverMenu" class="btn-stone font-cinzel font-semibold px-5 py-2.5 rounded-xl">Chapters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journey Complete Modal -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-sm">
+    <div class="parchment-card w-full max-w-lg p-7 text-center">
+      <div class="text-4xl mb-2">👑</div>
+      <div class="text-xs font-bold uppercase tracking-widest text-amber-800">All 5 Chapters Completed</div>
+      <h2 class="font-cinzel text-3xl font-bold text-stone-900 mt-1">Well Done, Traveler</h2>
+      <p class="text-sm text-stone-700 mt-3 leading-relaxed">
+        You have walked through the entire Book of James—from steadfast endurance in trials, to faith in action, guarded speech, humble wisdom, and patient prayer. Now live it out each day.
+      </p>
+      <div class="flex items-center justify-center gap-5 my-5 py-3 px-4 rounded-xl bg-amber-900/10 border border-amber-800/20">
+        <div class="text-sm font-bold text-stone-900">📜 <span id="vicScrolls">0</span>/15 Scrolls</div>
+        <div class="text-sm font-bold text-stone-900">★ <span id="vicStars">0</span>/5 Stars</div>
+        <div class="text-sm font-bold text-stone-900">✦ <span id="vicScore">0</span> pts</div>
+      </div>
+      <button id="btnVictoryMenu" class="btn-gold font-cinzel font-bold px-8 py-3 rounded-xl">Return to Title</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // AUDIO ENGINE (Synthesized Web Audio API - no external files)
+    // =========================================================================
+    const AudioSys = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, dur, type = "sine", vol = 0.12, slideTo = null, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      },
+      jump() { this.tone(240, 0.14, "triangle", 0.1, 470); },
+      scroll() {
+        this.tone(523.25, 0.18, "sine", 0.12, null, 0);
+        this.tone(659.25, 0.18, "sine", 0.12, null, 0.08);
+        this.tone(783.99, 0.3, "triangle", 0.13, null, 0.16);
+      },
+      token() { this.tone(680, 0.1, "sine", 0.08, 880); },
+      checkpoint() {
+        this.tone(440, 0.15, "triangle", 0.1, null, 0);
+        this.tone(554.37, 0.18, "triangle", 0.11, null, 0.1);
+        this.tone(659.25, 0.32, "sine", 0.12, null, 0.2);
+      },
+      lever() {
+        this.tone(200, 0.12, "square", 0.06, 320);
+        this.tone(320, 0.16, "triangle", 0.08, 480, 0.08);
+      },
+      hurt() { this.tone(180, 0.22, "sawtooth", 0.1, 75); },
+      fanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.tone(n, 0.32, "triangle", 0.12, null, i * 0.11));
+      }
+    };
+
+    // =========================================================================
+    // CHAPTER CONTENT (Paraphrased teachings of James + Practical Takeaways)
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 0,
+        chapter: 1,
+        title: "The Testing of Faith",
+        theme: "desert",
+        subtitle: "Desert Dawn",
+        worldWidth: 2650,
+        worldHeight: 720,
+        spawn: { x: 80, y: 470 },
+        summary: "James opens with a call to steadfast courage: hardships test our endurance, God gladly gives wisdom when we ask in trust, and true faith means acting on the truth we hear.",
+        quiz: {
+          q: "In Chapter 1, what should a man do first when facing a hard choice and lacking wisdom?",
+          options: [
+            "Ask God generously with steady trust",
+            "Wait until others make the choice for him",
+            "Hide his struggles and rely only on pride"
+          ],
+          correct: 0,
+          explain: "James 1 teaches that God generously gives wisdom to anyone who asks Him with unwavering faith."
+        },
+        palette: {
+          skyTop: "#1f2e4f", skyMid: "#9d5d48", skyBot: "#f4bc6c",
+          sun: "#fff0b5", sunGlow: "rgba(255, 224, 130, 0.45)",
+          hillFar: "#7d4f43", hillMid: "#623d32", hillNear: "#4d3124",
+          groundTop: "#c49450", groundBody: "#6d482b", groundTrim: "#8f5f37",
+          platTop: "#d4a664", platBody: "#7e5333",
+          fog: "rgba(244, 188, 108, 0.18)"
+        },
+        platforms: [
+          { x: 0, y: 540, w: 500, h: 220 },
+          { x: 580, y: 480, w: 220, h: 42 },
+          { x: 880, y: 420, w: 240, h: 42 },
+          { x: 1190, y: 480, w: 300, h: 260 }, // checkpoint plateau
+          { x: 1570, y: 430, w: 190, h: 42 },
+          { x: 1840, y: 370, w: 220, h: 42 },
+          { x: 2140, y: 450, w: 510, h: 290 } // exit plateau
+        ],
+        movingPlatforms: [],
+        crumbling: [],
+        checkpoints: [{ x: 1310, y: 480 }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 340, y: 485, ref: "James 1:2-4", text: "Treat life's trials as training ground for unshakable endurance.", tip: "A strong man is forged under pressure, not comfort." },
+          { x: 990, y: 365, ref: "James 1:19", text: "Be eager to listen, careful with your words, and slow to lose your temper.", tip: "Pause and breathe before you respond today." },
+          { x: 1950, y: 315, ref: "James 1:22", text: "Don't merely listen to truth and deceive yourself—put it into practice.", tip: "Pick one honest habit to act on before sunset." }
+        ],
+        tokens: [
+          { x: 640, y: 435, kind: "olive" }, { x: 720, y: 435, kind: "olive" },
+          { x: 1640, y: 385, kind: "olive" }, { x: 2230, y: 405, kind: "olive" }
+        ],
+        hazards: [
+          { kind: "patrol", x: 1240, y: 450, minX: 1210, maxX: 1440, speed: 68, label: "Doubt" },
+          { kind: "falling", x: 700, y: 120, dropY: 480, triggerDist: 220, speed: 220, cooldown: 2.3 },
+          { kind: "falling", x: 1665, y: 80, dropY: 430, triggerDist: 240, speed: 240, cooldown: 2.1 }
+        ],
+        portal: { x: 2510, y: 450 }
+      },
+      {
+        id: 1,
+        chapter: 2,
+        title: "Faith in Action",
+        theme: "market",
+        subtitle: "Marketplace Courtyard",
+        worldWidth: 2780,
+        worldHeight: 720,
+        spawn: { x: 80, y: 480 },
+        summary: "James warns against playing favorites based on wealth or status. Real faith isn't just spoken words—it moves our hands to feed the hungry, clothe the needy, and show practical mercy.",
+        quiz: {
+          q: "How does Chapter 2 describe faith that refuses to produce loving actions?",
+          options: [
+            "It is dead and useless on its own",
+            "It is stronger than faith with works",
+            "It is only meant for quiet thinkers"
+          ],
+          correct: 0,
+          explain: "James 2 reminds us that living faith proves itself through tangible acts of mercy and care."
+        },
+        palette: {
+          skyTop: "#35668c", skyMid: "#6a95b0", skyBot: "#f2d6a8",
+          sun: "#fff8db", sunGlow: "rgba(255, 244, 196, 0.45)",
+          hillFar: "#b87f5a", hillMid: "#9c5e3f", hillNear: "#7d452c",
+          groundTop: "#d99d66", groundBody: "#914e34", groundTrim: "#b56a49",
+          platTop: "#e6c38d", platBody: "#9e6043",
+          fog: "rgba(242, 214, 168, 0.14)"
+        },
+        platforms: [
+          { x: 0, y: 550, w: 560, h: 200 },
+          { x: 640, y: 490, w: 230, h: 42 },
+          { x: 950, y: 430, w: 260, h: 42 },
+          { x: 1290, y: 500, w: 360, h: 240 }, // checkpoint + gate
+          { x: 1730, y: 450, w: 230, h: 42 },
+          { x: 2040, y: 390, w: 220, h: 42 },
+          { x: 2330, y: 460, w: 450, h: 280 }
+        ],
+        movingPlatforms: [],
+        crumbling: [],
+        checkpoints: [{ x: 1360, y: 500 }],
+        levers: [
+          { id: "gateA", x: 1120, y: 430, active: false, label: "Mercy Lever" }
+        ],
+        gates: [
+          { id: "gateA", x: 1560, y: 350, w: 34, h: 150, open: false, openY: 200 }
+        ],
+        scrolls: [
+          { x: 360, y: 495, ref: "James 2:1-4", text: "Honor every person equally—never judge worth by clothes or status.", tip: "Speak with respect to the overlooked man today." },
+          { x: 1020, y: 375, ref: "James 2:15-16", text: "Wishing someone well without helping their real need rings hollow.", tip: "Pull the Mercy Lever to open the way ahead." },
+          { x: 2140, y: 335, ref: "James 2:17", text: "Trust without action is lifeless; real faith rolls up its sleeves.", tip: "Serve someone quietly this week without seeking praise." }
+        ],
+        tokens: [
+          { x: 700, y: 445, kind: "bread" }, { x: 800, y: 445, kind: "bread" },
+          { x: 1800, y: 405, kind: "bread" }, { x: 1890, y: 405, kind: "bread" }
+        ],
+        hazards: [
+          { kind: "patrol", x: 420, y: 520, minX: 280, maxX: 520, speed: 62, label: "Pride" },
+          { kind: "patrol", x: 1810, y: 420, minX: 1750, maxX: 1930, speed: 65, label: "Bias" }
+        ],
+        portal: { x: 2630, y: 460 }
+      },
+      {
+        id: 2,
+        chapter: 3,
+        title: "Taming the Tongue",
+        theme: "harbor",
+        subtitle: "Harbor & Cedar Forest",
+        worldWidth: 2920,
+        worldHeight: 720,
+        spawn: { x: 80, y: 470 },
+        summary: "Just as a small rudder steers a mighty ship and one tiny spark can burn a forest, our words hold immense power. Wise men cultivate gentle, peace-making speech rather than gossip or bitterness.",
+        quiz: {
+          q: "Which pair of images does Chapter 3 use to show how small words steer big outcomes?",
+          options: [
+            "A ship's rudder and a spark of fire",
+            "A golden crown and a marble pillar",
+            "A heavy anchor and a stone shield"
+          ],
+          correct: 0,
+          explain: "James 3 compares the tongue to a tiny rudder guiding a ship and a small spark igniting a vast forest."
+        },
+        palette: {
+          skyTop: "#15233c", skyMid: "#2c4666", skyBot: "#73596d",
+          sun: "#f7d694", sunGlow: "rgba(247, 214, 148, 0.3)",
+          hillFar: "#243934", hillMid: "#1b2e29", hillNear: "#162420",
+          groundTop: "#8f653c", groundBody: "#4a301c", groundTrim: "#6b472a",
+          platTop: "#a8794c", platBody: "#5c3d24",
+          fog: "rgba(56, 98, 128, 0.22)"
+        },
+        platforms: [
+          { x: 0, y: 540, w: 460, h: 200 },
+          { x: 800, y: 500, w: 280, h: 220 },
+          { x: 1180, y: 450, w: 260, h: 270 }, // checkpoint
+          { x: 1810, y: 480, w: 260, h: 240 },
+          { x: 2420, y: 460, w: 500, h: 260 }
+        ],
+        movingPlatforms: [
+          { x: 520, y: 510, w: 170, h: 28, minX: 500, maxX: 640, speed: 62, dir: 1, style: "boat" },
+          { x: 1500, y: 460, w: 180, h: 28, minX: 1470, maxX: 1620, speed: 70, dir: 1, style: "boat" },
+          { x: 2130, y: 440, w: 170, h: 28, minX: 2100, maxX: 2240, speed: 68, dir: -1, style: "boat" }
+        ],
+        crumbling: [],
+        checkpoints: [{ x: 1290, y: 450 }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 300, y: 485, ref: "James 3:4-5", text: "A tiny rudder turns a massive ship—master your speech to steer your life.", tip: "Speak blessings that build people up, not tear them down." },
+          { x: 940, y: 445, ref: "James 3:5-6", text: "One careless spark can set an entire forest ablaze.", tip: "Refuse to pass along rumors or heated gossip." },
+          { x: 1940, y: 425, ref: "James 3:17", text: "True wisdom from above is pure, peace-loving, considerate, and sincere.", tip: "Choose calm strength over winning an argument." }
+        ],
+        tokens: [
+          { x: 590, y: 450, kind: "olive" }, { x: 1580, y: 400, kind: "olive" }, { x: 2210, y: 380, kind: "olive" }
+        ],
+        hazards: [
+          { kind: "spark", x: 890, y: 472, minX: 830, maxX: 1050, speed: 78, label: "Spark" },
+          { kind: "spark", x: 1900, y: 452, minX: 1830, maxX: 2040, speed: 82, label: "Gossip" }
+        ],
+        portal: { x: 2770, y: 460 }
+      },
+      {
+        id: 3,
+        chapter: 4,
+        title: "Humble Yourself",
+        theme: "tower",
+        subtitle: "Watchtower Ascent",
+        worldWidth: 2680,
+        worldHeight: 760,
+        spawn: { x: 80, y: 560 },
+        summary: "James points out that envy and ego spark conflict. Drawing close to God means laying down pride, resisting temptation, and remembering that life passes like a morning mist.",
+        quiz: {
+          q: "What promise does Chapter 4 give to those who humbly draw near to God?",
+          options: [
+            "He will draw near to you and lift you up",
+            "You will never face another storm",
+            "Your plans will never need patience"
+          ],
+          correct: 0,
+          explain: "James 4 encourages us to humble ourselves before the Lord, trusting that He draws close and lifts us up."
+        },
+        palette: {
+          skyTop: "#1a1830", skyMid: "#4d3554", skyBot: "#b06558",
+          sun: "#f5c4a1", sunGlow: "rgba(245, 196, 161, 0.28)",
+          hillFar: "#382a3b", hillMid: "#2c2130", hillNear: "#231a26",
+          groundTop: "#9a8f88", groundBody: "#4a4340", groundTrim: "#6d645f",
+          platTop: "#b8ada4", platBody: "#5e5652",
+          fog: "rgba(218, 192, 184, 0.16)"
+        },
+        platforms: [
+          { x: 0, y: 610, w: 420, h: 180 },
+          { x: 500, y: 540, w: 210, h: 38 },
+          { x: 1020, y: 430, w: 290, h: 340 }, // checkpoint tower
+          { x: 1620, y: 360, w: 220, h: 38 },
+          { x: 2160, y: 290, w: 520, h: 480 } // summit
+        ],
+        movingPlatforms: [],
+        crumbling: [
+          { x: 780, y: 485, w: 170, h: 32, timer: 0, state: "solid", respawn: 2.8 },
+          { x: 1380, y: 400, w: 170, h: 32, timer: 0, state: "solid", respawn: 2.8 },
+          { x: 1920, y: 325, w: 170, h: 32, timer: 0, state: "solid", respawn: 2.8 }
+        ],
+        checkpoints: [{ x: 1140, y: 430 }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 290, y: 555, ref: "James 4:7-8", text: "Resist evil firmly, draw close to God, and He will draw close to you.", tip: "Start your morning with quiet gratitude and honesty." },
+          { x: 1200, y: 375, ref: "James 4:10", text: "Lower your own ego before God, and He will raise you up in due time.", tip: "Admit when you're wrong quickly and cleanly." },
+          { x: 2280, y: 235, ref: "James 4:14", text: "Life is a brief mist that vanishes quickly—invest today in what lasts.", tip: "Spend time with family and truth, not fleeting noise." }
+        ],
+        tokens: [
+          { x: 600, y: 495, kind: "olive" }, { x: 1730, y: 315, kind: "olive" }, { x: 2360, y: 245, kind: "olive" }
+        ],
+        hazards: [
+          { kind: "mist", x: 865, y: 560, minY: 430, maxY: 610, speed: 55 },
+          { kind: "mist", x: 1465, y: 500, minY: 345, maxY: 560, speed: 60 },
+          { kind: "mist", x: 2005, y: 430, minY: 280, maxY: 490, speed: 62 }
+        ],
+        portal: { x: 2540, y: 290 }
+      },
+      {
+        id: 4,
+        chapter: 5,
+        title: "Patient Endurance",
+        theme: "vineyard",
+        subtitle: "Harvest Vineyard at Golden Hour",
+        worldWidth: 2980,
+        worldHeight: 720,
+        spawn: { x: 80, y: 470 },
+        summary: "James closes like a seasoned farmer watching the harvest: wait patiently for the Lord's timing, pray earnestly in every season, and gently restore any brother who wanders off the path.",
+        quiz: {
+          q: "In Chapter 5, what example illustrates how we should wait for God's timing?",
+          options: [
+            "A patient farmer waiting for autumn and spring rains",
+            "A merchant rushing to sell before dawn",
+            "A runner sprinting past every landmark"
+          ],
+          correct: 0,
+          explain: "James 5 points to the farmer who stays steady and hopeful while waiting for the valuable harvest."
+        },
+        palette: {
+          skyTop: "#42273b", skyMid: "#b55d3c", skyBot: "#f7c469",
+          sun: "#fff1be", sunGlow: "rgba(255, 224, 130, 0.5)",
+          hillFar: "#6e4234", hillMid: "#4d5932", hillNear: "#374223",
+          groundTop: "#c99645", groundBody: "#5f4324", groundTrim: "#805a32",
+          platTop: "#d9a959", platBody: "#6e4c2a",
+          fog: "rgba(247, 196, 105, 0.16)"
+        },
+        platforms: [
+          { x: 0, y: 540, w: 480, h: 200 },
+          { x: 560, y: 480, w: 220, h: 42 },
+          { x: 1120, y: 440, w: 320, h: 280 }, // checkpoint
+          { x: 1530, y: 490, w: 240, h: 230 },
+          { x: 2130, y: 420, w: 240, h: 42 },
+          { x: 2450, y: 460, w: 530, h: 260 } // golden temple gate
+        ],
+        movingPlatforms: [
+          { x: 860, y: 460, w: 170, h: 28, minX: 830, maxX: 960, speed: 66, dir: 1, style: "wood" },
+          { x: 1850, y: 455, w: 180, h: 28, minX: 1820, maxX: 1960, speed: 70, dir: -1, style: "wood" }
+        ],
+        crumbling: [],
+        checkpoints: [{ x: 1250, y: 440 }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 320, y: 485, ref: "James 5:7-8", text: "Wait with steady patience like a farmer trusting the harvest rain.", tip: "Stay faithful in the small duties while you wait." },
+          { x: 1290, y: 385, ref: "James 5:16", text: "The earnest prayer of a righteous person carries great power.", tip: "Pray openly with a trusted brother this week." },
+          { x: 2240, y: 365, ref: "James 5:19-20", text: "Gently bring back a wanderer and guard their soul with love.", tip: "Check in on a friend who has drifted lately." }
+        ],
+        tokens: [
+          { x: 640, y: 435, kind: "seed" }, { x: 710, y: 435, kind: "seed" },
+          { x: 1630, y: 445, kind: "seed" }, { x: 2560, y: 415, kind: "seed" }
+        ],
+        hazards: [
+          { kind: "patrol", x: 1600, y: 460, minX: 1550, maxX: 1730, speed: 70, label: "Haste" },
+          { kind: "falling", x: 670, y: 90, dropY: 480, triggerDist: 230, speed: 220, cooldown: 2.4 }
+        ],
+        portal: { x: 2820, y: 460, isTemple: true }
+      }
+    ];
+
+    // =========================================================================
+    // CANVAS & STATE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Persistent progress across session
+    const progress = {
+      completed: [false, false, false, false, false],
+      stars: [false, false, false, false, false],
+      scrollsBest: [0, 0, 0, 0, 0],
+      totalScore: 0
+    };
+
+    const STATE = {
+      mode: "title", // title, playing, complete, gameover, victory
+      levelIndex: 0,
+      level: null,
+      hearts: 3,
+      score: 0,
+      scrollsCollected: 0,
+      checkpoint: { x: 80, y: 470 },
+      time: 0,
+      camX: 0,
+      camY: 0,
+      shake: 0,
+      particles: [],
+      quizAnswered: false,
+      player: {
+        x: 80, y: 470, w: 28, h: 48,
+        vx: 0, vy: 0,
+        facing: 1,
+        onGround: false,
+        coyote: 0,
+        jumpBuf: 0,
+        invuln: 0,
+        runCycle: 0
+      },
+      inputs: { left: false, right: false, jump: false, jumpPressed: false }
+    };
+
+    // Clone level data cleanly
+    function loadLevel(idx) {
+      const src = LEVELS[idx];
+      STATE.levelIndex = idx;
+      STATE.level = JSON.parse(JSON.stringify(src));
+      STATE.hearts = 3;
+      STATE.scrollsCollected = 0;
+      STATE.checkpoint = { x: src.spawn.x, y: src.spawn.y };
+      STATE.particles = [];
+      STATE.quizAnswered = false;
+      STATE.shake = 0;
+
+      // Initialize dynamic props
+      STATE.level.scrolls.forEach(s => { s.collected = false; });
+      STATE.level.tokens.forEach(t => { t.collected = false; });
+      STATE.level.checkpoints.forEach(c => { c.active = false; });
+      STATE.level.hazards.forEach(h => {
+        if (h.kind === "patrol" || h.kind === "spark") { h.dir = 1; h.w = 32; h.h = 30; }
+        if (h.kind === "falling") { h.origY = h.y; h.active = false; h.vy = 0; h.timer = 0; }
+        if (h.kind === "mist") { h.dir = -1; h.w = 72; h.h = 44; }
+      });
+      STATE.level.movingPlatforms.forEach(m => { m.vx = 0; });
+
+      respawnPlayer(false);
+      STATE.camX = 0;
+      STATE.camY = 0;
+      STATE.mode = "playing";
+      updateHUD();
+      showHUD(true);
+    }
+
+    function respawnPlayer(showMsg = true) {
+      const p = STATE.player;
+      p.x = STATE.checkpoint.x;
+      p.y = STATE.checkpoint.y - p.h - 4;
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = false;
+      p.invuln = 1.4;
+      if (showMsg) showMiniToast("Returned to Checkpoint");
+    }
+
+    // =========================================================================
+    // INPUT HANDLING
+    // =========================================================================
+    window.addEventListener("keydown", e => {
+      AudioSys.init();
+      const k = e.code;
+      if (k === "ArrowLeft" || k === "KeyA") STATE.inputs.left = true;
+      if (k === "ArrowRight" || k === "KeyD") STATE.inputs.right = true;
+      if (k === "Space" || k === "ArrowUp" || k === "KeyW") {
+        if (!STATE.inputs.jump) STATE.inputs.jumpPressed = true;
+        STATE.inputs.jump = true;
+        e.preventDefault();
+      }
+    });
+    window.addEventListener("keyup", e => {
+      const k = e.code;
+      if (k === "ArrowLeft" || k === "KeyA") STATE.inputs.left = false;
+      if (k === "ArrowRight" || k === "KeyD") STATE.inputs.right = false;
+      if (k === "Space" || k === "ArrowUp" || k === "KeyW") STATE.inputs.jump = false;
+    });
+
+    function bindTouch(id, key, isJump = false) {
+      const el = document.getElementById(id);
+      const on = (e) => {
+        e.preventDefault();
+        AudioSys.init();
+        if (isJump && !STATE.inputs.jump) STATE.inputs.jumpPressed = true;
+        STATE.inputs[key] = true;
+        el.classList.add("active");
+      };
+      const off = (e) => {
+        e.preventDefault();
+        STATE.inputs[key] = false;
+        el.classList.remove("active");
+      };
+      el.addEventListener("touchstart", on, { passive: false });
+      el.addEventListener("touchend", off, { passive: false });
+      el.addEventListener("touchcancel", off, { passive: false });
+      el.addEventListener("mousedown", on);
+      el.addEventListener("mouseup", off);
+      el.addEventListener("mouseleave", off);
+    }
+    bindTouch("touchLeft", "left");
+    bindTouch("touchRight", "right");
+    bindTouch("touchJump", "jump", true);
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    function showHUD(show) {
+      document.getElementById("hud").classList.toggle("hidden", !show);
+      document.getElementById("touchControls").classList.toggle("hidden", !show);
+    }
+
+    function updateHUD() {
+      const lv = STATE.level;
+      if (!lv) return;
+      document.getElementById("hudChapterNum").textContent = `Ch. ${lv.chapter}`;
+      document.getElementById("hudChapterTitle").textContent = lv.title;
+      document.getElementById("hudScrolls").textContent = `${STATE.scrollsCollected}/${lv.scrolls.length}`;
+      document.getElementById("hudScore").textContent = STATE.score;
+      const hc = document.getElementById("heartsContainer");
+      hc.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const s = document.createElement("span");
+        s.textContent = i < STATE.hearts ? "❤️" : "🖤";
+        s.className = "text-sm leading-none";
+        hc.appendChild(s);
+      }
+    }
+
+    let toastTimer = null;
+    function showScrollToast(ref, text, tip) {
+      const el = document.getElementById("scrollToast");
+      document.getElementById("toastRef").textContent = ref;
+      document.getElementById("toastText").textContent = text;
+      document.getElementById("toastTip").textContent = tip;
+      el.classList.remove("hidden", "toast-animate");
+      void el.offsetWidth;
+      el.classList.add("toast-animate");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 5300);
+    }
+
+    let miniTimer = null;
+    function showMiniToast(msg) {
+      const el = document.getElementById("miniToast");
+      document.getElementById("miniToastText").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(miniTimer);
+      miniTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+    }
+
+    function hideAllModals() {
+      ["titleScreen", "chapterSelect", "levelCompleteModal", "gameOverModal", "victoryModal"]
+        .forEach(id => document.getElementById(id).classList.add("hidden"));
+    }
+
+    function openChapterSelect() {
+      hideAllModals();
+      showHUD(false);
+      const grid = document.getElementById("chapterGrid");
+      grid.innerHTML = "";
+      LEVELS.forEach((lv, i) => {
+        const card = document.createElement("button");
+        card.className = "text-left p-4 rounded-xl border-2 border-amber-800/30 bg-white/55 hover:bg-amber-50 hover:border-amber-600 transition flex flex-col gap-1 shadow-sm";
+        const done = progress.completed[i];
+        const star = progress.stars[i];
+        card.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="font-cinzel text-xs font-bold uppercase tracking-wider text-amber-800">Chapter ${lv.chapter}</span>
+            <span class="text-xs">${done ? "✅" : ""} ${star ? "★" : ""}</span>
+          </div>
+          <div class="font-cinzel text-base font-bold text-stone-900">${lv.title}</div>
+          <div class="text-xs text-stone-600">${lv.subtitle}</div>
+          <div class="text-xs text-amber-900/80 mt-1">📜 Best: ${progress.scrollsBest[i]}/3</div>
+        `;
+        card.addEventListener("click", () => {
+          AudioSys.init();
+          hideAllModals();
+          loadLevel(i);
+        });
+        grid.appendChild(card);
+      });
+      document.getElementById("chapterSelect").classList.remove("hidden");
+    }
+
+    function openLevelComplete() {
+      AudioSys.fanfare();
+      STATE.mode = "complete";
+      showHUD(false);
+      const lv = STATE.level;
+      progress.completed[lv.id] = true;
+      progress.scrollsBest[lv.id] = Math.max(progress.scrollsBest[lv.id], STATE.scrollsCollected);
+      progress.totalScore = Math.max(progress.totalScore, STATE.score);
+
+      document.getElementById("lcBadge").textContent = `Chapter ${lv.chapter} Complete`;
+      document.getElementById("lcTitle").textContent = lv.title;
+      document.getElementById("lcSummary").textContent = lv.summary;
+      document.getElementById("lcScrolls").textContent = `${STATE.scrollsCollected}/${lv.scrolls.length}`;
+      document.getElementById("lcScore").textContent = STATE.score;
+      document.getElementById("lcStarStatus").textContent = progress.stars[lv.id] ? "★ Quiz Star Earned" : "☆ Quiz Star";
+
+      const qEl = document.getElementById("quizQuestion");
+      const optsEl = document.getElementById("quizOptions");
+      const fbEl = document.getElementById("quizFeedback");
+      qEl.textContent = lv.quiz.q;
+      optsEl.innerHTML = "";
+      fbEl.classList.add("hidden");
+
+      lv.quiz.options.forEach((optText, oi) => {
+        const b = document.createElement("button");
+        b.className = "text-left text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-lg border border-amber-800/30 bg-white/80 hover:bg-amber-100/80 transition text-stone-900";
+        b.textContent = optText;
+        b.addEventListener("click", () => {
+          if (STATE.quizAnswered) return;
+          STATE.quizAnswered = true;
+          const ok = oi === lv.quiz.correct;
+          fbEl.classList.remove("hidden");
+          if (ok) {
+            b.className += " !bg-emerald-100 !border-emerald-600 !text-emerald-950 font-semibold";
+            fbEl.className = "mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5 bg-emerald-100 text-emerald-900 border border-emerald-400";
+            fbEl.textContent = "Correct! " + lv.quiz.explain;
+            if (!progress.stars[lv.id]) {
+              progress.stars[lv.id] = true;
+              STATE.score += 150;
+              document.getElementById("lcScore").textContent = STATE.score;
+            }
+            document.getElementById("lcStarStatus").textContent = "★ Quiz Star Earned";
+            AudioSys.scroll();
+          } else {
+            b.className += " !bg-rose-100 !border-rose-500 !text-rose-950";
+            fbEl.className = "mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5 bg-amber-100 text-amber-950 border border-amber-400";
+            fbEl.textContent = "Good try! " + lv.quiz.explain;
+            AudioSys.hurt();
+          }
+        });
+        optsEl.appendChild(b);
+      });
+
+      const nextBtn = document.getElementById("btnNextLevel");
+      nextBtn.textContent = lv.id < LEVELS.length - 1 ? "Next Chapter →" : "Finish Journey ★";
+      document.getElementById("levelCompleteModal").classList.remove("hidden");
+    }
+
+    function openVictory() {
+      hideAllModals();
+      showHUD(false);
+      document.getElementById("vicScrolls").textContent = progress.scrollsBest.reduce((a, b) => a + b, 0);
+      document.getElementById("vicStars").textContent = progress.stars.filter(Boolean).length;
+      document.getElementById("vicScore").textContent = STATE.score;
+      document.getElementById("victoryModal").classList.remove("hidden");
+      AudioSys.fanfare();
+    }
+
+    // Button bindings
+    document.getElementById("btnStartJourney").addEventListener("click", () => {
+      AudioSys.init();
+      STATE.score = 0;
+      hideAllModals();
+      loadLevel(0);
+    });
+    document.getElementById("btnOpenChapters").addEventListener("click", openChapterSelect);
+    document.getElementById("btnCloseChapters").addEventListener("click", () => {
+      hideAllModals();
+      document.getElementById("titleScreen").classList.remove("hidden");
+    });
+    document.getElementById("btnMenu").addEventListener("click", openChapterSelect);
+    document.getElementById("btnMute").addEventListener("click", () => {
+      AudioSys.muted = !AudioSys.muted;
+      document.getElementById("btnMute").textContent = AudioSys.muted ? "🔇" : "🔊";
+    });
+    document.getElementById("btnReplayLevel").addEventListener("click", () => {
+      hideAllModals();
+      loadLevel(STATE.levelIndex);
+    });
+    document.getElementById("btnNextLevel").addEventListener("click", () => {
+      hideAllModals();
+      if (STATE.levelIndex < LEVELS.length - 1) loadLevel(STATE.levelIndex + 1);
+      else openVictory();
+    });
+    document.getElementById("btnRetryChapter").addEventListener("click", () => {
+      hideAllModals();
+      loadLevel(STATE.levelIndex);
+    });
+    document.getElementById("btnGameOverMenu").addEventListener("click", openChapterSelect);
+    document.getElementById("btnVictoryMenu").addEventListener("click", () => {
+      hideAllModals();
+      document.getElementById("titleScreen").classList.remove("hidden");
+    });
+
+    // =========================================================================
+    // PARTICLES & HELPERS
+    // =========================================================================
+    function burst(x, y, color, count = 12, speed = 150) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 40 + Math.random() * speed;
+        STATE.particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s - 40,
+          life: 0.45 + Math.random() * 0.4,
+          maxLife: 0.85,
+          r: 2.5 + Math.random() * 3,
+          color
+        });
+      }
+    }
+
+    function aabb(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function damagePlayer(knockDir = -1) {
+      const p = STATE.player;
+      if (p.invuln > 0 || STATE.mode !== "playing") return;
+      STATE.hearts -= 1;
+      p.invuln = 1.6;
+      p.vx = knockDir * 220;
+      p.vy = -260;
+      STATE.shake = 10;
+      AudioSys.hurt();
+      burst(p.x + p.w / 2, p.y + p.h / 2, "#f07167", 14, 160);
+      updateHUD();
+      if (STATE.hearts <= 0) {
+        STATE.mode = "gameover";
+        showHUD(false);
+        document.getElementById("gameOverModal").classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // UPDATE LOOP (Physics & Gameplay)
+    // =========================================================================
+    const GRAVITY = 1380;
+    const MOVE_SPEED = 295;
+    const JUMP_VEL = -610;
+
+    function update(dt) {
+      STATE.time += dt;
+      if (STATE.mode !== "playing" || !STATE.level) return;
+
+      const lv = STATE.level;
+      const p = STATE.player;
+
+      // Update moving platforms
+      for (const m of lv.movingPlatforms) {
+        const oldX = m.x;
+        m.x += m.dir * m.speed * dt;
+        if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
+        if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
+        m.vx = (m.x - oldX) / Math.max(dt, 0.0001);
+      }
+
+      // Update crumbling platforms
+      for (const c of lv.crumbling) {
+        if (c.state === "shaking") {
+          c.timer -= dt;
+          if (c.timer <= 0) { c.state = "gone"; c.timer = c.respawn; }
+        } else if (c.state === "gone") {
+          c.timer -= dt;
+          if (c.timer <= 0) { c.state = "solid"; }
+        }
+      }
+
+      // Update gates
+      for (const g of lv.gates) {
+        if (g.open && g.y > g.openY) {
+          g.y = Math.max(g.openY, g.y - 180 * dt);
+        }
+      }
+
+      // Player horizontal input
+      const move = (STATE.inputs.right ? 1 : 0) - (STATE.inputs.left ? 1 : 0);
+      const accel = p.onGround ? 2200 : 1400;
+      if (move !== 0) {
+        p.vx += move * accel * dt;
+        p.vx = Math.max(-MOVE_SPEED, Math.min(MOVE_SPEED, p.vx));
+        p.facing = move;
+        if (p.onGround) p.runCycle += dt * 11;
+      } else {
+        const fric = p.onGround ? 2100 : 500;
+        if (Math.abs(p.vx) <= fric * dt) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * fric * dt;
+      }
+
+      // Coyote time & jump buffer
+      if (p.onGround) p.coyote = 0.13;
+      else p.coyote = Math.max(0, p.coyote - dt);
+
+      if (STATE.inputs.jumpPressed) {
+        p.jumpBuf = 0.13;
+        STATE.inputs.jumpPressed = false;
+      } else {
+        p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+      }
+
+      if (p.jumpBuf > 0 && p.coyote > 0) {
+        p.vy = JUMP_VEL;
+        p.onGround = false;
+        p.coyote = 0;
+        p.jumpBuf = 0;
+        AudioSys.jump();
+        burst(p.x + p.w / 2, p.y + p.h, "#ebd3a2", 6, 80);
+      }
+
+      // Variable jump height
+      if (!STATE.inputs.jump && p.vy < -220) {
+        p.vy += GRAVITY * 1.1 * dt;
+      }
+
+      p.vy += GRAVITY * dt;
+      if (p.vy > 860) p.vy = 860;
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+
+      // Build solid colliders
+      const solids = [
+        ...lv.platforms,
+        ...lv.movingPlatforms,
+        ...lv.crumbling.filter(c => c.state !== "gone"),
+        ...lv.gates.filter(g => !g.open)
+      ];
+
+      // Move X & resolve
+      p.x += p.vx * dt;
+      if (p.x < 0) { p.x = 0; p.vx = 0; }
+      if (p.x + p.w > lv.worldWidth) { p.x = lv.worldWidth - p.w; p.vx = 0; }
+      for (const s of solids) {
+        if (aabb(p, s)) {
+          if (p.vx > 0) p.x = s.x - p.w;
+          else if (p.vx < 0) p.x = s.x + s.w;
+          p.vx = 0;
+        }
+      }
+
+      // Move Y & resolve
+      p.onGround = false;
+      let riding = null;
+      p.y += p.vy * dt;
+      for (const s of solids) {
+        if (aabb(p, s)) {
+          if (p.vy > 0) {
+            p.y = s.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            if (s.vx) riding = s;
+            if (s.state === "solid") { s.state = "shaking"; s.timer = 0.65; }
+          } else if (p.vy < 0) {
+            p.y = s.y + s.h;
+            p.vy = 0;
+          }
+        }
+      }
+      if (riding) p.x += riding.vx * dt;
+
+      // Pitfall check
+      if (p.y > lv.worldHeight + 90) {
+        STATE.hearts -= 1;
+        STATE.shake = 9;
+        AudioSys.hurt();
+        updateHUD();
+        if (STATE.hearts <= 0) {
+          STATE.mode = "gameover";
+          showHUD(false);
+          document.getElementById("gameOverModal").classList.remove("hidden");
+        } else {
+          respawnPlayer(true);
+        }
+      }
+
+      // Collect Verse Scrolls
+      for (const s of lv.scrolls) {
+        if (!s.collected && Math.hypot((p.x + p.w / 2) - s.x, (p.y + p.h / 2) - s.y) < 38) {
+          s.collected = true;
+          STATE.scrollsCollected += 1;
+          STATE.score += 100;
+          AudioSys.scroll();
+          burst(s.x, s.y, "#f7d469", 18, 170);
+          showScrollToast(s.ref, s.text, s.tip);
+          updateHUD();
+        }
+      }
+
+      // Collect Tokens
+      for (const t of lv.tokens) {
+        if (!t.collected && Math.hypot((p.x + p.w / 2) - t.x, (p.y + p.h / 2) - t.y) < 30) {
+          t.collected = true;
+          STATE.score += 25;
+          AudioSys.token();
+          burst(t.x, t.y, "#f5e396", 9, 100);
+          updateHUD();
+        }
+      }
+
+      // Checkpoints
+      for (const cp of lv.checkpoints) {
+        if (!cp.active && Math.hypot((p.x + p.w / 2) - cp.x, (p.y + p.h) - cp.y) < 52) {
+          cp.active = true;
+          STATE.checkpoint = { x: cp.x - 14, y: cp.y };
+          AudioSys.checkpoint();
+          burst(cp.x, cp.y - 38, "#9ef078", 16, 130);
+          showMiniToast("Checkpoint Reached");
+        }
+      }
+
+      // Levers
+      for (const l of lv.levers) {
+        if (!l.active && Math.hypot((p.x + p.w / 2) - l.x, (p.y + p.h) - l.y) < 48) {
+          l.active = true;
+          const gate = lv.gates.find(g => g.id === l.id);
+          if (gate) gate.open = true;
+          STATE.score += 50;
+          AudioSys.lever();
+          burst(l.x, l.y - 20, "#f4c45d", 14, 140);
+          showMiniToast("Mercy Gate Opened!");
+          updateHUD();
+        }
+      }
+
+      // Hazards
+      for (const h of lv.hazards) {
+        if (h.kind === "patrol" || h.kind === "spark") {
+          h.x += h.dir * h.speed * dt;
+          if (h.x <= h.minX) { h.x = h.minX; h.dir = 1; }
+          if (h.x >= h.maxX) { h.x = h.maxX; h.dir = -1; }
+          if (aabb(p, { x: h.x - 12, y: h.y - 24, w: 24, h: 24 })) {
+            damagePlayer(p.x < h.x ? -1 : 1);
+          }
+        } else if (h.kind === "falling") {
+          if (!h.active) {
+            if (h.timer > 0) h.timer -= dt;
+            else if (Math.abs((p.x + p.w / 2) - h.x) < h.triggerDist && p.y > h.y) {
+              h.active = true; h.vy = 40;
+            }
+          } else {
+            h.vy += 650 * dt;
+            h.y += h.vy * dt;
+            if (aabb(p, { x: h.x - 15, y: h.y - 15, w: 30, h: 30 })) {
+              damagePlayer(p.x < h.x ? -1 : 1);
+              h.active = false; h.y = h.origY; h.timer = h.cooldown;
+            } else if (h.y >= h.dropY) {
+              burst(h.x, h.dropY, "#b58d67", 8, 90);
+              h.active = false; h.y = h.origY; h.timer = h.cooldown;
+            }
+          }
+        } else if (h.kind === "mist") {
+          h.y += h.dir * h.speed * dt;
+          if (h.y <= h.minY) { h.y = h.minY; h.dir = 1; }
+          if (h.y >= h.maxY) { h.y = h.maxY; h.dir = -1; }
+          if (aabb(p, { x: h.x - 32, y: h.y - 18, w: 64, h: 36 })) {
+            damagePlayer(p.x < h.x ? -1 : 1);
+          }
+        }
+      }
+
+      // Portal (Exit)
+      const pt = lv.portal;
+      if (Math.hypot((p.x + p.w / 2) - pt.x, (p.y + p.h) - pt.y) < 52) {
+        openLevelComplete();
+      }
+
+      // Particles
+      for (let i = STATE.particles.length - 1; i >= 0; i--) {
+        const ptc = STATE.particles[i];
+        ptc.x += ptc.vx * dt;
+        ptc.y += ptc.vy * dt;
+        ptc.vy += 320 * dt;
+        ptc.life -= dt;
+        if (ptc.life <= 0) STATE.particles.splice(i, 1);
+      }
+
+      // Camera smooth follow
+      const targetX = Math.max(0, Math.min(lv.worldWidth - viewW, p.x - viewW * 0.36));
+      STATE.camX += (targetX - STATE.camX) * Math.min(1, dt * 6.5);
+      const targetY = Math.max(-120, Math.min(lv.worldHeight - viewH, p.y - viewH * 0.56));
+      STATE.camY += (targetY - STATE.camY) * Math.min(1, dt * 5);
+
+      if (STATE.shake > 0) STATE.shake = Math.max(0, STATE.shake - dt * 28);
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function drawBackground(lv) {
+      const pal = lv.palette;
+      const g = ctx.createLinearGradient(0, 0, 0, viewH);
+      g.addColorStop(0, pal.skyTop);
+      g.addColorStop(0.55, pal.skyMid);
+      g.addColorStop(1, pal.skyBot);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Sun / Moon
+      const sx = viewW * 0.72 - STATE.camX * 0.04;
+      const sy = viewH * 0.24;
+      const rg = ctx.createRadialGradient(sx, sy, 12, sx, sy, 150);
+      rg.addColorStop(0, pal.sun);
+      rg.addColorStop(0.28, pal.sunGlow);
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(sx, sy, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.sun;
+      ctx.beginPath(); ctx.arc(sx, sy, 36, 0, Math.PI * 2); ctx.fill();
+
+      // Parallax Hills helper
+      const drawHills = (color, amp, freq, baseY, parallax) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, viewH);
+        for (let x = 0; x <= viewW + 40; x += 30) {
+          const wx = x + STATE.camX * parallax;
+          const y = baseY + Math.sin(wx * freq) * amp + Math.cos(wx * freq * 0.43) * (amp * 0.5);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(viewW, viewH);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawHills(pal.hillFar, 34, 0.0028, viewH * 0.62, 0.14);
+      drawHills(pal.hillMid, 28, 0.004, viewH * 0.72, 0.28);
+
+      // Chapter-specific background silhouettes
+      if (lv.theme === "market") {
+        ctx.fillStyle = "rgba(115, 58, 36, 0.35)";
+        const step = 180;
+        for (let x = -(STATE.camX * 0.35 % step) - step; x < viewW + step; x += step) {
+          ctx.fillRect(x, viewH * 0.56, 20, viewH * 0.44);
+          ctx.beginPath();
+          ctx.arc(x + step / 2, viewH * 0.58, step * 0.38, Math.PI, 0);
+          ctx.strokeStyle = "rgba(235, 195, 138, 0.25)";
+          ctx.lineWidth = 10;
+          ctx.stroke();
+        }
+      } else if (lv.theme === "harbor") {
+        // Sea strip
+        ctx.fillStyle = "rgba(20, 48, 74, 0.78)";
+        ctx.fillRect(0, viewH * 0.79, viewW, viewH * 0.22);
+      } else if (lv.theme === "tower") {
+        ctx.fillStyle = "rgba(38, 28, 42, 0.5)";
+        for (let x = -(STATE.camX * 0.25 % 260); x < viewW + 200; x += 260) {
+          ctx.fillRect(x, viewH * 0.35, 48, viewH * 0.65);
+          ctx.fillRect(x - 6, viewH * 0.35, 60, 10);
+        }
+      }
+
+      drawHills(pal.hillNear, 20, 0.0055, viewH * 0.84, 0.45);
+    }
+
+    function drawPlatform(p, pal, style = "stone") {
+      ctx.save();
+      if (style === "boat") {
+        ctx.fillStyle = "#5c3b20";
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.w, p.y);
+        ctx.lineTo(p.x + p.w - 18, p.y + p.h);
+        ctx.lineTo(p.x + 18, p.y + p.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#b5854f";
+        ctx.fillRect(p.x, p.y, p.w, 6);
+      } else {
+        ctx.fillStyle = pal.groundBody;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = pal.groundTop;
+        ctx.fillRect(p.x - 2, p.y, p.w + 4, 11);
+        ctx.fillStyle = pal.groundTrim;
+        ctx.fillRect(p.x, p.y + 11, p.w, 5);
+        // Subtle stone blocks
+        ctx.fillStyle = "rgba(0,0,0,0.12)";
+        for (let bx = p.x + 14; bx < p.x + p.w - 14; bx += 42) {
+          ctx.fillRect(bx, p.y + 22, 28, 12);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPlayer(p) {
+      if (p.invuln > 0 && Math.floor(STATE.time * 16) % 2 === 0) return;
+      ctx.save();
+      const cx = p.x + p.w / 2;
+      const by = p.y + p.h;
+      ctx.translate(cx, by);
+      ctx.scale(p.facing, 1);
+
+      const swing = p.onGround ? Math.sin(p.runCycle) * 6 * (Math.abs(p.vx) > 15 ? 1 : 0) : 5;
+
+      // Flowing cloak behind
+      ctx.fillStyle = "#9d3c28";
+      ctx.beginPath();
+      ctx.moveTo(-4, -34);
+      ctx.quadraticCurveTo(-20 - Math.abs(p.vx) * 0.03, -20, -16 - Math.sin(STATE.time * 7) * 4, -5);
+      ctx.lineTo(-2, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = "#3a2618";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(-4 - swing, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(4 + swing, -2); ctx.stroke();
+
+      // Tunic
+      ctx.fillStyle = "#efe2c6";
+      ctx.beginPath();
+      ctx.moveTo(-9, -35);
+      ctx.lineTo(9, -35);
+      ctx.lineTo(12, -12);
+      ctx.lineTo(-12, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Belt / sash
+      ctx.fillStyle = "#c88d2c";
+      ctx.fillRect(-10, -23, 20, 4);
+
+      // Head
+      ctx.fillStyle = "#d9a97c";
+      ctx.beginPath(); ctx.arc(0, -42, 9, 0, Math.PI * 2); ctx.fill();
+
+      // Headwrap / hair
+      ctx.fillStyle = "#3a2618";
+      ctx.beginPath(); ctx.arc(0, -44, 9, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#d99d4e";
+      ctx.fillRect(-9, -46, 18, 3);
+
+      // Eye
+      ctx.fillStyle = "#1f140c";
+      ctx.beginPath(); ctx.arc(4, -41, 1.5, 0, Math.PI * 2); ctx.fill();
+
+      // Walking staff
+      ctx.strokeStyle = "#5c3b1e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(10, -28);
+      ctx.lineTo(14 + swing * 0.3, -2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (!STATE.level) {
+        drawBackground(LEVELS[0]);
+        ctx.restore();
+        return;
+      }
+      const lv = STATE.level;
+      drawBackground(lv);
+
+      const sx = STATE.shake ? (Math.random() - 0.5) * STATE.shake : 0;
+      const sy = STATE.shake ? (Math.random() - 0.5) * STATE.shake : 0;
+      ctx.translate(-STATE.camX + sx, -STATE.camY + sy);
+
+      // Platforms
+      for (const p of lv.platforms) drawPlatform(p, lv.palette, "stone");
+      for (const m of lv.movingPlatforms) drawPlatform(m, lv.palette, m.style || "wood");
+      for (const c of lv.crumbling) {
+        if (c.state === "gone") continue;
+        const ox = c.state === "shaking" ? (Math.random() - 0.5) * 4 : 0;
+        ctx.save();
+        ctx.translate(ox, 0);
+        ctx.globalAlpha = c.state === "shaking" ? 0.72 : 1;
+        drawPlatform(c, lv.palette, "stone");
+        ctx.restore();
+      }
+
+      // Gates
+      for (const g of lv.gates) {
+        ctx.fillStyle = "#4d3826";
+        ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.strokeStyle = "#c88d2c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(g.x + 2, g.y + 2, g.w - 4, g.h - 4);
+      }
+
+      // Levers
+      for (const l of lv.levers) {
+        ctx.fillStyle = "#3b2c20";
+        ctx.fillRect(l.x - 12, l.y - 8, 24, 8);
+        ctx.strokeStyle = l.active ? "#57cc99" : "#f4c45d";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y - 8);
+        ctx.lineTo(l.x + (l.active ? 14 : -14), l.y - 30);
+        ctx.stroke();
+        ctx.fillStyle = "#fff6db";
+        ctx.font = "600 11px Inter";
+        ctx.textAlign = "center";
+        ctx.fillText(l.active ? "Open!" : "Lever", l.x, l.y - 38);
+      }
+
+      // Checkpoints
+      for (const cp of lv.checkpoints) {
+        ctx.fillStyle = "#5c3e24";
+        ctx.fillRect(cp.x - 3, cp.y - 54, 6, 54);
+        ctx.fillStyle = cp.active ? "#9ef078" : "#d9c29c";
+        ctx.beginPath(); ctx.arc(cp.x, cp.y - 58, cp.active ? 12 : 8, 0, Math.PI * 2); ctx.fill();
+        if (cp.active) {
+          ctx.fillStyle = "rgba(158, 240, 120, 0.25)";
+          ctx.beginPath(); ctx.arc(cp.x, cp.y - 58, 22 + Math.sin(STATE.time * 5) * 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Portal / Archway
+      const pt = lv.portal;
+      const archW = pt.isTemple ? 86 : 68;
+      const archH = pt.isTemple ? 116 : 96;
+      const glow = ctx.createRadialGradient(pt.x, pt.y - archH / 2, 10, pt.x, pt.y - archH / 2, archW);
+      glow.addColorStop(0, "rgba(255, 228, 130, 0.85)");
+      glow.addColorStop(1, "rgba(255, 190, 60, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y - archH / 2, archW, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = pt.isTemple ? "#f4c45d" : "#e3d3b1";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(pt.x - archW / 2, pt.y);
+      ctx.lineTo(pt.x - archW / 2, pt.y - archH * 0.55);
+      ctx.arc(pt.x, pt.y - archH * 0.55, archW / 2, Math.PI, 0);
+      ctx.lineTo(pt.x + archW / 2, pt.y);
+      ctx.stroke();
+
+      // Tokens
+      for (const t of lv.tokens) {
+        if (t.collected) continue;
+        const bob = Math.sin(STATE.time * 4 + t.x * 0.02) * 5;
+        ctx.font = "20px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(t.kind === "bread" ? "🍞" : t.kind === "seed" ? "🌾" : "🫒", t.x, t.y + bob);
+      }
+
+      // Verse Scrolls
+      for (const s of lv.scrolls) {
+        if (s.collected) continue;
+        const bob = Math.sin(STATE.time * 3.5 + s.x * 0.01) * 6;
+        const rg = ctx.createRadialGradient(s.x, s.y + bob, 4, s.x, s.y + bob, 32);
+        rg.addColorStop(0, "rgba(255, 226, 122, 0.85)");
+        rg.addColorStop(1, "rgba(255, 200, 70, 0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(s.x, s.y + bob, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "26px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("📜", s.x, s.y + 9 + bob);
+      }
+
+      // Hazards
+      for (const h of lv.hazards) {
+        if (h.kind === "patrol") {
+          ctx.fillStyle = "#2b1d24";
+          ctx.beginPath(); ctx.arc(h.x, h.y - 14, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ff6b6b";
+          ctx.fillRect(h.x - 6, h.y - 17, 4, 4);
+          ctx.fillRect(h.x + 2, h.y - 17, 4, 4);
+        } else if (h.kind === "spark") {
+          ctx.font = "26px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🔥", h.x, h.y + Math.sin(STATE.time * 10) * 2);
+        } else if (h.kind === "falling") {
+          ctx.fillStyle = "#6e523a";
+          ctx.beginPath(); ctx.arc(h.x, h.y, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#d9a973"; ctx.lineWidth = 2; ctx.stroke();
+        } else if (h.kind === "mist") {
+          ctx.fillStyle = "rgba(225, 210, 220, 0.55)";
+          ctx.beginPath();
+          ctx.ellipse(h.x, h.y, 38, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Player
+      drawPlayer(STATE.player);
+
+      // Particles
+      for (const ptc of STATE.particles) {
+        ctx.globalAlpha = Math.max(0, ptc.life / ptc.maxLife);
+        ctx.fillStyle = ptc.color;
+        ctx.beginPath(); ctx.arc(ptc.x, ptc.y, ptc.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // MAIN LOOP
+    // =========================================================================
+    let lastTime = 0;
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => {
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>
