@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FINISH THE RACE: A Journey Through 2 Timothy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120e0b;
+      font-family: 'Inter', sans-serif;
+      color: #2b1d12;
+      touch-action: none;
+    }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    #gameCanvas { display: block; width: 100vw; height: 100vh; }
+
+    .parchment {
+      background:
+        radial-gradient(ellipse at top left, rgba(255,250,236,0.97), rgba(238,220,180,0.96)),
+        linear-gradient(180deg, #f7eedb 0%, #e4cfa2 100%);
+      border: 2px solid #b88f4d;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 26px rgba(139,98,42,0.2);
+      border-radius: 18px;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #efc05c 0%, #bc7e1b 100%);
+      color: #241607;
+      border: 2px solid #fae09b;
+      box-shadow: 0 5px 0 #73490b, 0 8px 18px rgba(0,0,0,0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:active { transform: translateY(3px); box-shadow: 0 2px 0 #73490b; }
+
+    .btn-stone {
+      background: linear-gradient(180deg, #564536 0%, #372b21 100%);
+      color: #f7eedb;
+      border: 1.5px solid #9f8157;
+      box-shadow: 0 4px 0 #211810, 0 6px 14px rgba(0,0,0,0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-stone:hover { filter: brightness(1.1); }
+    .btn-stone:active { transform: translateY(2px); box-shadow: 0 2px 0 #211810; }
+
+    .hud-pill {
+      background: rgba(24, 17, 12, 0.74);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(235, 192, 102, 0.48);
+      color: #f8ecd2;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    @keyframes toastSlide {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+      10% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+    }
+    .toast-anim { animation: toastSlide 5.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .touch-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: rgba(24, 17, 12, 0.58);
+      border: 2px solid rgba(245, 198, 95, 0.7);
+      color: #f8e8c6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+      backdrop-filter: blur(4px);
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(212, 149, 44, 0.88);
+      color: #241607;
+      transform: scale(0.93);
+    }
+    @media (min-width: 960px) {
+      #touchControls { opacity: 0.7; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto flex-wrap">
+      <div class="hud-pill rounded-full px-3 py-1.5 flex items-center gap-1" id="heartsDisplay" aria-label="Hearts"></div>
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-medium flex items-center gap-2">
+        <span class="font-cinzel text-amber-300 font-bold" id="hudChapter">Ch. 1</span>
+        <span class="hidden sm:inline text-amber-100/90" id="hudTitle">Fan into Flame</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-200">
+        <span>📜</span>
+        <span id="hudScrolls">0/3</span>
+      </div>
+      <div class="hud-pill rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-amber-100 hidden sm:flex items-center gap-1">
+        <span>✦</span>
+        <span id="hudScore">0</span>
+      </div>
+      <button id="btnMute" class="hud-pill rounded-full w-9 h-9 flex items-center justify-center text-sm hover:bg-amber-900/60 transition" title="Toggle Sound">🔊</button>
+      <button id="btnMenu" class="hud-pill rounded-full px-3 h-9 flex items-center justify-center text-xs font-semibold hover:bg-amber-900/60 transition">Chapters</button>
+    </div>
+  </div>
+
+  <!-- Verse Scroll Toast -->
+  <div id="scrollToast" class="hidden fixed top-16 sm:top-20 left-1/2 z-30 w-[92%] max-w-xl pointer-events-none">
+    <div class="parchment px-4 py-3 text-center">
+      <div class="font-cinzel text-xs sm:text-sm font-bold tracking-wider uppercase text-amber-800" id="toastRef">2 Timothy 1:7</div>
+      <div class="text-sm sm:text-base font-semibold text-stone-900 mt-0.5 leading-snug" id="toastText"></div>
+      <div class="text-xs text-amber-900/90 mt-1 italic" id="toastTip"></div>
+    </div>
+  </div>
+
+  <!-- Mini Event Toast -->
+  <div id="miniToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+    <div class="hud-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-cinzel text-amber-200" id="miniToastText">Torch Lit</div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touchControls" class="hidden fixed bottom-4 left-0 right-0 z-20 px-4 sm:px-8 flex items-end justify-between pointer-events-none">
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <button id="touchLeft" class="touch-btn" aria-label="Move Left">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button id="touchRight" class="touch-btn" aria-label="Move Right">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div class="pointer-events-auto">
+      <button id="touchJump" class="touch-btn w-16 h-16" aria-label="Jump">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="titleScreen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-stone-950/60 via-stone-950/50 to-stone-950/80 backdrop-blur-[2px]">
+    <div class="parchment w-full max-w-2xl p-6 sm:p-8 text-center">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-900/10 border border-amber-700/30 text-xs font-semibold tracking-widest uppercase text-amber-900 mb-3">
+        A 4-Chapter Journey Through 2 Timothy
+      </div>
+      <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold tracking-wide text-stone-900">
+        FINISH THE RACE
+      </h1>
+      <p class="font-cinzel text-sm sm:text-lg text-amber-800 font-semibold mt-1">
+        A Journey Through 2 Timothy
+      </p>
+      <p class="text-xs sm:text-sm text-stone-700 max-w-md mx-auto mt-3 leading-relaxed">
+        Carry the lantern of courage from torchlit courtyards to the sunset stadium. Gather scrolls of truth, stand firm like a good soldier, and run toward the Crown of Righteousness.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
+        <button id="btnStart" class="btn-gold font-cinzel font-bold text-base sm:text-lg px-8 py-3 rounded-xl w-full sm:w-auto">
+          Start Journey
+        </button>
+        <button id="btnChapters" class="btn-stone font-cinzel font-semibold text-sm sm:text-base px-6 py-3 rounded-xl w-full sm:w-auto">
+          Level Select
+        </button>
+      </div>
+      <div class="mt-6 pt-4 border-t border-amber-800/20 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-stone-600">
+        <span><strong class="text-stone-800">Move:</strong> A/D or Arrows</span>
+        <span><strong class="text-stone-800">Jump:</strong> Space / W / Up</span>
+        <span><strong class="text-stone-800">Mobile:</strong> On-screen buttons</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Select -->
+  <div id="chapterSelect" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-7">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-cinzel text-2xl sm:text-3xl font-bold text-stone-900">Choose a Chapter</h2>
+          <p class="text-xs sm:text-sm text-stone-600">All four chapters of 2 Timothy are open to explore.</p>
+        </div>
+        <button id="btnCloseChapters" class="btn-stone px-3.5 py-1.5 rounded-lg text-xs font-semibold">Back</button>
+      </div>
+      <div id="chapterGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Level Complete & Reflection Quiz -->
+  <div id="levelCompleteModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-7 text-center">
+      <div class="text-xs font-bold uppercase tracking-widest text-amber-800" id="lcBadge">Chapter Complete</div>
+      <h2 class="font-cinzel text-2xl sm:text-3xl font-bold text-stone-900 mt-1" id="lcTitle">Fan into Flame</h2>
+      <p class="text-xs sm:text-sm text-stone-700 mt-2 leading-relaxed" id="lcSummary"></p>
+
+      <div class="flex items-center justify-center gap-4 my-4 py-2.5 px-4 rounded-xl bg-amber-900/10 border border-amber-800/20">
+        <div class="text-sm font-semibold text-stone-800">📜 Scrolls: <span id="lcScrolls" class="text-amber-800">3/3</span></div>
+        <div class="text-sm font-semibold text-stone-800">✦ Score: <span id="lcScore" class="text-amber-800">0</span></div>
+        <div class="text-sm font-semibold text-stone-800" id="lcStar">☆ Quiz Star</div>
+      </div>
+
+      <div class="text-left bg-white/45 rounded-xl p-4 border border-amber-800/25">
+        <div class="font-cinzel text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Reflection Check</div>
+        <p class="text-sm font-semibold text-stone-900 mb-3" id="quizQuestion"></p>
+        <div id="quizOptions" class="flex flex-col gap-2"></div>
+        <p id="quizFeedback" class="hidden mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5"></p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-5">
+        <button id="btnReplay" class="btn-stone font-cinzel text-sm font-semibold px-5 py-2.5 rounded-xl w-full sm:w-auto">Replay</button>
+        <button id="btnNext" class="btn-gold font-cinzel text-sm sm:text-base font-bold px-7 py-2.5 rounded-xl w-full sm:w-auto">Next Chapter →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm">
+    <div class="parchment w-full max-w-md p-6 text-center">
+      <div class="text-3xl mb-2">🔥</div>
+      <h2 class="font-cinzel text-2xl font-bold text-stone-900">Keep the Faith</h2>
+      <p class="text-sm text-stone-700 mt-2 leading-relaxed">
+        Every soldier faces setbacks. Rise again, steady your lantern, and finish the course before you.
+      </p>
+      <div class="flex items-center justify-center gap-3 mt-6">
+        <button id="btnRetry" class="btn-gold font-cinzel font-bold px-6 py-2.5 rounded-xl">Try Again</button>
+        <button id="btnGoChapters" class="btn-stone font-cinzel font-semibold px-5 py-2.5 rounded-xl">Chapters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/82 backdrop-blur-sm">
+    <div class="parchment w-full max-w-lg p-7 text-center">
+      <div class="text-5xl mb-2">👑</div>
+      <div class="text-xs font-bold uppercase tracking-widest text-amber-800">All 4 Chapters Completed</div>
+      <h2 class="font-cinzel text-3xl font-bold text-stone-900 mt-1">You Finished the Race</h2>
+      <p class="text-sm text-stone-700 mt-3 leading-relaxed">
+        You have walked through 2 Timothy—fanning courage into flame, enduring like a good soldier, anchoring in Scripture, and running faithfully to the end. The Crown of Righteousness awaits.
+      </p>
+      <div class="flex items-center justify-center gap-5 my-5 py-3 px-4 rounded-xl bg-amber-900/10 border border-amber-800/20">
+        <div class="text-sm font-bold text-stone-900">📜 <span id="vicScrolls">0</span>/12 Scrolls</div>
+        <div class="text-sm font-bold text-stone-900">★ <span id="vicStars">0</span>/4 Quiz</div>
+        <div class="text-sm font-bold text-stone-900">✦ <span id="vicScore">0</span> pts</div>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btnPlayAgain" class="btn-gold font-cinzel font-bold px-8 py-3 rounded-xl w-full sm:w-auto">Play Again</button>
+        <button id="btnVicTitle" class="btn-stone font-cinzel font-semibold px-6 py-3 rounded-xl w-full sm:w-auto">Title Screen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // SYNTHESIZED WEB AUDIO (Zero External URLs)
+    // =========================================================================
+    const AudioSys = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, dur, type = "sine", vol = 0.1, slideTo = null, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.03);
+      },
+      jump() { this.tone(250, 0.14, "triangle", 0.09, 490); },
+      scroll() {
+        this.tone(523.25, 0.18, "sine", 0.11, null, 0);
+        this.tone(659.25, 0.18, "sine", 0.11, null, 0.08);
+        this.tone(783.99, 0.28, "triangle", 0.12, null, 0.16);
+      },
+      token() { this.tone(690, 0.1, "sine", 0.07, 920); },
+      checkpoint() {
+        this.tone(392, 0.15, "triangle", 0.1, null, 0);
+        this.tone(523.25, 0.18, "triangle", 0.1, null, 0.09);
+        this.tone(659.25, 0.3, "sine", 0.11, null, 0.18);
+      },
+      lever() {
+        this.tone(190, 0.12, "square", 0.05, 310);
+        this.tone(330, 0.16, "triangle", 0.08, 490, 0.08);
+      },
+      hurt() { this.tone(175, 0.22, "sawtooth", 0.09, 70); },
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.34, "triangle", 0.11, null, i * 0.1));
+      }
+    };
+
+    // =========================================================================
+    // 4 CHAPTERS OF 2 TIMOTHY
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 0,
+        chapter: 1,
+        title: "Fan into Flame",
+        subtitle: "Torchlit Courtyard & Night Sky",
+        theme: "courtyard",
+        worldWidth: 2740,
+        worldHeight: 720,
+        spawn: { x: 80, y: 470 },
+        summary: "Paul urges Timothy to rekindle the gift inside him. God has not given us a spirit of fear, but of power, love, and self-discipline—calling men to be unashamed and to guard the good deposit entrusted to them.",
+        quiz: {
+          q: "In 2 Timothy 1, what spirit has God given us instead of fear?",
+          options: [
+            "Power, love, and self-discipline",
+            "Comfort, silence, and caution",
+            "Pride, ambition, and control"
+          ],
+          correct: 0,
+          explain: "2 Timothy 1:7 reminds us that God gives us a spirit of power, love, and self-discipline—never timid fear."
+        },
+        palette: {
+          skyTop: "#0e1529", skyMid: "#1e2742", skyBot: "#3a2e3d",
+          sun: "#ffe6a8", sunGlow: "rgba(255, 185, 85, 0.24)",
+          hillFar: "#1a2033", hillMid: "#242230", hillNear: "#2c221d",
+          groundTop: "#c99755", groundBody: "#4a382c", groundTrim: "#7a583a",
+          fog: "rgba(255, 165, 65, 0.12)"
+        },
+        platforms: [
+          { x: 0, y: 540, w: 500, h: 220 },
+          { x: 580, y: 475, w: 200, h: 42 },
+          { x: 1120, y: 470, w: 340, h: 260 }, // brazier checkpoint
+          { x: 1550, y: 425, w: 220, h: 42 },
+          { x: 2140, y: 450, w: 600, h: 290 }
+        ],
+        movingPlatforms: [
+          { x: 860, y: 455, w: 170, h: 28, minX: 830, maxX: 980, speed: 62, dir: 1, style: "stone" },
+          { x: 1850, y: 430, w: 180, h: 28, minX: 1820, maxX: 1980, speed: 68, dir: -1, style: "stone" }
+        ],
+        crumbling: [],
+        checkpoints: [{ x: 1260, y: 470, kind: "brazier" }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 340, y: 485, ref: "2 Timothy 1:7", text: "God has not given us a spirit of fear, but of power, love, and self-discipline.", tip: "Step forward with calm courage where fear tries to hold you back." },
+          { x: 1310, y: 410, ref: "2 Timothy 1:8", text: "Never be ashamed of the testimony or of standing strong through hardship.", tip: "Own your convictions with humility and backbone." },
+          { x: 2280, y: 395, ref: "2 Timothy 1:14", text: "Guard the good deposit entrusted to you with the help of the Spirit.", tip: "Protect your integrity, your family, and the truth you've been given." }
+        ],
+        tokens: [
+          { x: 640, y: 430, kind: "flame" }, { x: 720, y: 430, kind: "flame" },
+          { x: 1620, y: 380, kind: "flame" }, { x: 1700, y: 380, kind: "flame" }
+        ],
+        hazards: [
+          { kind: "ember", x: 1410, y: 444, minX: 1330, maxX: 1445, speed: 58 },
+          { kind: "ember", x: 1650, y: 399, minX: 1570, maxX: 1740, speed: 66 },
+          { kind: "shadow", x: 2410, y: 424, minX: 2340, maxX: 2510, speed: 70 }
+        ],
+        portal: { x: 2600, y: 450, label: "Next Chapter" }
+      },
+      {
+        id: 1,
+        chapter: 2,
+        title: "The Good Soldier",
+        subtitle: "Stone Ramparts & Training Grounds at Dawn",
+        theme: "ramparts",
+        worldWidth: 2820,
+        worldHeight: 720,
+        spawn: { x: 80, y: 480 },
+        summary: "Like a disciplined soldier, a man endures hardship without getting tangled in distractions. He studies truth carefully as an approved workman and flees temptation to pursue righteousness, faith, love, and peace.",
+        quiz: {
+          q: "In 2 Timothy 2:15, what marks an 'approved workman' before God?",
+          options: [
+            "Rightly handling the word of truth",
+            "Winning every argument with loud words",
+            "Avoiding hard training and discipline"
+          ],
+          correct: 0,
+          explain: "An approved workman handles God's word accurately and honestly, living out what he learns."
+        },
+        palette: {
+          skyTop: "#274166", skyMid: "#6c7e99", skyBot: "#f2c185",
+          sun: "#fff2c2", sunGlow: "rgba(255, 226, 150, 0.42)",
+          hillFar: "#596473", hillMid: "#47505c", hillNear: "#3a3e45",
+          groundTop: "#c4b6a1", groundBody: "#5c534a", groundTrim: "#877a6d",
+          fog: "rgba(242, 193, 133, 0.14)"
+        },
+        platforms: [
+          { x: 0, y: 550, w: 520, h: 200 },
+          { x: 600, y: 485, w: 220, h: 40 },
+          { x: 1180, y: 480, w: 400, h: 260 }, // checkpoint + gate
+          { x: 1680, y: 440, w: 240, h: 40 },
+          { x: 2280, y: 460, w: 540, h: 280 }
+        ],
+        movingPlatforms: [],
+        crumbling: [
+          { x: 900, y: 455, w: 190, h: 32, timer: 0, state: "solid", respawn: 2.8 },
+          { x: 2000, y: 415, w: 190, h: 32, timer: 0, state: "solid", respawn: 2.8 }
+        ],
+        checkpoints: [{ x: 1270, y: 480, kind: "brazier" }],
+        levers: [
+          { id: "workmanGate", x: 1000, y: 455, active: false, label: "Approved Workman" }
+        ],
+        gates: [
+          { id: "workmanGate", x: 1495, y: 330, w: 34, h: 150, open: false, openY: 185 }
+        ],
+        scrolls: [
+          { x: 350, y: 495, ref: "2 Timothy 2:3-4", text: "Endure hardship like a good soldier—stay focused on your mission, free from distractions.", tip: "Cut one empty distraction today so you can serve well." },
+          { x: 710, y: 430, ref: "2 Timothy 2:15", text: "Present yourself to God as an approved workman who rightly handles the word of truth.", tip: "Know what you believe deeply enough to live it under pressure." },
+          { x: 2410, y: 405, ref: "2 Timothy 2:22", text: "Flee youthful passions and pursue righteousness, faith, love, and peace.", tip: "Real strength knows when to walk away from temptation immediately." }
+        ],
+        tokens: [
+          { x: 660, y: 440, kind: "shield" }, { x: 760, y: 440, kind: "shield" },
+          { x: 1760, y: 395, kind: "shield" }, { x: 1840, y: 395, kind: "shield" }
+        ],
+        hazards: [
+          { kind: "patrol", x: 400, y: 522, minX: 240, maxX: 490, speed: 65, label: "Shield" },
+          { kind: "patrol", x: 1790, y: 412, minX: 1700, maxX: 1890, speed: 70, label: "Patrol" }
+        ],
+        portal: { x: 2680, y: 460, label: "Next Chapter" }
+      },
+      {
+        id: 2,
+        chapter: 3,
+        title: "Scripture Breathed Out",
+        subtitle: "Ancient Scroll Chamber & Mountain Watchtower",
+        theme: "watchtower",
+        worldWidth: 2620,
+        worldHeight: 780,
+        spawn: { x: 80, y: 600 },
+        summary: "Paul warns that hard times and hollow appearances of godliness will come. The steady man stays anchored in what he has learned, trusting Scripture—God-breathed and useful for teaching, correcting, and training.",
+        quiz: {
+          q: "In 2 Timothy 3:16, what makes Scripture uniquely trustworthy for training men?",
+          options: [
+            "It is God-breathed and useful for teaching and correcting",
+            "It matches whatever is popular in each generation",
+            "It is meant only for scholars in quiet rooms"
+          ],
+          correct: 0,
+          explain: "All Scripture is God-breathed, equipping every believer thoroughly for every good work."
+        },
+        palette: {
+          skyTop: "#141d2e", skyMid: "#2f445c", skyBot: "#7a8594",
+          sun: "#f7e3b2", sunGlow: "rgba(247, 227, 178, 0.28)",
+          hillFar: "#263345", hillMid: "#1e2736", hillNear: "#1b2029",
+          groundTop: "#cfa557", groundBody: "#4a3c30", groundTrim: "#755c42",
+          fog: "rgba(180, 200, 220, 0.16)"
+        },
+        platforms: [
+          { x: 0, y: 650, w: 430, h: 160 },
+          { x: 510, y: 580, w: 220, h: 36 },
+          { x: 1030, y: 455, w: 300, h: 340 }, // checkpoint watchtower
+          { x: 1630, y: 365, w: 220, h: 36 },
+          { x: 2140, y: 295, w: 480, h: 500 } // summit chamber
+        ],
+        movingPlatforms: [],
+        crumbling: [
+          { x: 790, y: 515, w: 170, h: 30, timer: 0, state: "solid", respawn: 2.7 },
+          { x: 1390, y: 410, w: 170, h: 30, timer: 0, state: "solid", respawn: 2.7 },
+          { x: 1910, y: 330, w: 170, h: 30, timer: 0, state: "solid", respawn: 2.7 }
+        ],
+        checkpoints: [{ x: 1150, y: 455, kind: "brazier" }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 290, y: 595, ref: "2 Timothy 3:1-5", text: "Be discerning in difficult times—avoid empty appearances of godliness that lack real change.", tip: "Let your private character match your public reputation." },
+          { x: 1210, y: 400, ref: "2 Timothy 3:14", text: "Continue firmly in what you have learned and become convinced of.", tip: "Return to timeless truth when cultural winds shift." },
+          { x: 2260, y: 240, ref: "2 Timothy 3:16-17", text: "All Scripture is God-breathed—useful for teaching, correcting, and training in righteousness.", tip: "Read Scripture daily as a manual for leadership and life." }
+        ],
+        tokens: [
+          { x: 615, y: 535, kind: "lamp" }, { x: 1740, y: 320, kind: "lamp" }, { x: 2350, y: 250, kind: "lamp" }
+        ],
+        hazards: [
+          { kind: "mist", x: 875, y: 590, minY: 455, maxY: 640, speed: 56 },
+          { kind: "mist", x: 1475, y: 510, minY: 360, maxY: 575, speed: 62 },
+          { kind: "mist", x: 1995, y: 430, minY: 280, maxY: 500, speed: 64 }
+        ],
+        portal: { x: 2490, y: 295, label: "Next Chapter" }
+      },
+      {
+        id: 3,
+        chapter: 4,
+        title: "Finish the Race",
+        subtitle: "Sunset Stadium & Road to the Crown",
+        theme: "stadium",
+        worldWidth: 3040,
+        worldHeight: 720,
+        spawn: { x: 80, y: 470 },
+        summary: "Paul's final charge rings like a trumpet: preach the word in every season, keep a clear head through hardship, and finish the race faithfully. For those who persevere, the Crown of Righteousness awaits.",
+        quiz: {
+          q: "In 2 Timothy 4:7-8, what awaits the one who fights the good fight and finishes the race?",
+          options: [
+            "The Crown of Righteousness",
+            "An easy road without trials",
+            "Temporary praise from crowds"
+          ],
+          correct: 0,
+          explain: "The Lord, the righteous Judge, awards the Crown of Righteousness to all who long for His appearing."
+        },
+        palette: {
+          skyTop: "#361c3d", skyMid: "#b84e35", skyBot: "#f7c463",
+          sun: "#fff2bd", sunGlow: "rgba(255, 224, 125, 0.52)",
+          hillFar: "#6e3832", hillMid: "#4d2c2b", hillNear: "#36201f",
+          groundTop: "#d9a650", groundBody: "#613e22", groundTrim: "#875a31",
+          fog: "rgba(247, 196, 99, 0.16)"
+        },
+        platforms: [
+          { x: 0, y: 540, w: 480, h: 200 },
+          { x: 560, y: 480, w: 220, h: 40 },
+          { x: 1120, y: 445, w: 320, h: 280 }, // brazier checkpoint
+          { x: 1530, y: 485, w: 260, h: 240 },
+          { x: 2150, y: 420, w: 240, h: 40 },
+          { x: 2480, y: 460, w: 560, h: 260 } // Laurel Crown Altar
+        ],
+        movingPlatforms: [
+          { x: 860, y: 465, w: 170, h: 28, minX: 830, maxX: 970, speed: 70, dir: 1, style: "wood" },
+          { x: 1870, y: 455, w: 180, h: 28, minX: 1835, maxX: 1985, speed: 76, dir: -1, style: "wood" }
+        ],
+        crumbling: [
+          { x: 2055, y: 430, w: 65, h: 28, timer: 0, state: "solid", respawn: 2.6 }
+        ],
+        checkpoints: [{ x: 1260, y: 445, kind: "brazier" }],
+        levers: [],
+        gates: [],
+        scrolls: [
+          { x: 320, y: 485, ref: "2 Timothy 4:2", text: "Preach the word and stand ready in season and out of season.", tip: "Speak truth steadily—even when it feels inconvenient." },
+          { x: 1290, y: 390, ref: "2 Timothy 4:5", text: "Keep your head in all situations, endure hardship, and do the work entrusted to you.", tip: "Lead with a steady mind when the pressure rises." },
+          { x: 2260, y: 365, ref: "2 Timothy 4:7-8", text: "I have fought the good fight, finished the race, and kept the faith—the crown awaits.", tip: "Don't just start strong; stay faithful all the way to the finish line." }
+        ],
+        tokens: [
+          { x: 635, y: 435, kind: "laurel" }, { x: 705, y: 435, kind: "laurel" },
+          { x: 1660, y: 440, kind: "laurel" }, { x: 2590, y: 415, kind: "laurel" }
+        ],
+        hazards: [
+          { kind: "patrol", x: 1640, y: 457, minX: 1555, maxX: 1755, speed: 78, label: "Hurdle" },
+          { kind: "ember", x: 665, y: 454, minX: 580, maxX: 760, speed: 72 }
+        ],
+        portal: { x: 2870, y: 460, isCrown: true }
+      }
+    ];
+
+    // =========================================================================
+    // CANVAS & GAME STATE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const progress = {
+      completed: [false, false, false, false],
+      stars: [false, false, false, false],
+      scrollsBest: [0, 0, 0, 0]
+    };
+
+    const STATE = {
+      mode: "title",
+      levelIndex: 0,
+      level: null,
+      hearts: 3,
+      score: 0,
+      scrollsCollected: 0,
+      checkpoint: { x: 80, y: 470 },
+      time: 0,
+      camX: 0,
+      camY: 0,
+      shake: 0,
+      particles: [],
+      quizAnswered: false,
+      player: {
+        x: 80, y: 470, w: 28, h: 48,
+        vx: 0, vy: 0, facing: 1,
+        onGround: false, coyote: 0, jumpBuf: 0, invuln: 0, runCycle: 0
+      },
+      inputs: { left: false, right: false, jump: false, jumpPressed: false }
+    };
+
+    function loadLevel(idx) {
+      const src = LEVELS[idx];
+      STATE.levelIndex = idx;
+      STATE.level = JSON.parse(JSON.stringify(src));
+      STATE.hearts = 3;
+      STATE.scrollsCollected = 0;
+      STATE.checkpoint = { x: src.spawn.x, y: src.spawn.y };
+      STATE.particles = [];
+      STATE.quizAnswered = false;
+      STATE.shake = 0;
+
+      STATE.level.scrolls.forEach(s => s.collected = false);
+      STATE.level.tokens.forEach(t => t.collected = false);
+      STATE.level.checkpoints.forEach(c => c.active = false);
+      STATE.level.hazards.forEach(h => {
+        if (h.kind === "patrol" || h.kind === "ember" || h.kind === "shadow") { h.dir = 1; }
+        if (h.kind === "mist") { h.dir = -1; }
+      });
+
+      respawnPlayer(false);
+      STATE.camX = 0;
+      STATE.camY = 0;
+      STATE.mode = "playing";
+      updateHUD();
+      showHUD(true);
+    }
+
+    function respawnPlayer(showMsg = true) {
+      const p = STATE.player;
+      p.x = STATE.checkpoint.x;
+      p.y = STATE.checkpoint.y - p.h - 4;
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = false;
+      p.invuln = 1.4;
+      if (showMsg) showMiniToast("Returned to Brazier");
+    }
+
+    // =========================================================================
+    // INPUTS
+    // =========================================================================
+    window.addEventListener("keydown", e => {
+      AudioSys.init();
+      const k = e.code;
+      if (k === "ArrowLeft" || k === "KeyA") STATE.inputs.left = true;
+      if (k === "ArrowRight" || k === "KeyD") STATE.inputs.right = true;
+      if (k === "Space" || k === "ArrowUp" || k === "KeyW") {
+        if (!STATE.inputs.jump) STATE.inputs.jumpPressed = true;
+        STATE.inputs.jump = true;
+        e.preventDefault();
+      }
+    });
+    window.addEventListener("keyup", e => {
+      const k = e.code;
+      if (k === "ArrowLeft" || k === "KeyA") STATE.inputs.left = false;
+      if (k === "ArrowRight" || k === "KeyD") STATE.inputs.right = false;
+      if (k === "Space" || k === "ArrowUp" || k === "KeyW") STATE.inputs.jump = false;
+    });
+
+    function bindTouch(id, key, isJump = false) {
+      const el = document.getElementById(id);
+      const on = e => {
+        e.preventDefault();
+        AudioSys.init();
+        if (isJump && !STATE.inputs.jump) STATE.inputs.jumpPressed = true;
+        STATE.inputs[key] = true;
+        el.classList.add("active");
+      };
+      const off = e => {
+        e.preventDefault();
+        STATE.inputs[key] = false;
+        el.classList.remove("active");
+      };
+      el.addEventListener("touchstart", on, { passive: false });
+      el.addEventListener("touchend", off, { passive: false });
+      el.addEventListener("touchcancel", off, { passive: false });
+      el.addEventListener("mousedown", on);
+      el.addEventListener("mouseup", off);
+      el.addEventListener("mouseleave", off);
+    }
+    bindTouch("touchLeft", "left");
+    bindTouch("touchRight", "right");
+    bindTouch("touchJump", "jump", true);
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    function showHUD(show) {
+      document.getElementById("hud").classList.toggle("hidden", !show);
+      document.getElementById("touchControls").classList.toggle("hidden", !show);
+    }
+
+    function updateHUD() {
+      const lv = STATE.level;
+      if (!lv) return;
+      document.getElementById("hudChapter").textContent = `Ch. ${lv.chapter}`;
+      document.getElementById("hudTitle").textContent = lv.title;
+      document.getElementById("hudScrolls").textContent = `${STATE.scrollsCollected}/${lv.scrolls.length}`;
+      document.getElementById("hudScore").textContent = STATE.score;
+      const hd = document.getElementById("heartsDisplay");
+      hd.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const sp = document.createElement("span");
+        sp.textContent = i < STATE.hearts ? "❤️" : "🖤";
+        sp.className = "text-sm leading-none";
+        hd.appendChild(sp);
+      }
+    }
+
+    let toastTimer = null;
+    function showScrollToast(ref, text, tip) {
+      const el = document.getElementById("scrollToast");
+      document.getElementById("toastRef").textContent = ref;
+      document.getElementById("toastText").textContent = text;
+      document.getElementById("toastTip").textContent = tip;
+      el.classList.remove("hidden", "toast-anim");
+      void el.offsetWidth;
+      el.classList.add("toast-anim");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 5700);
+    }
+
+    let miniTimer = null;
+    function showMiniToast(msg) {
+      const el = document.getElementById("miniToast");
+      document.getElementById("miniToastText").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(miniTimer);
+      miniTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+    }
+
+    function hideAllModals() {
+      ["titleScreen", "chapterSelect", "levelCompleteModal", "gameOverModal", "victoryModal"]
+        .forEach(id => document.getElementById(id).classList.add("hidden"));
+    }
+
+    function openChapterSelect() {
+      hideAllModals();
+      showHUD(false);
+      const grid = document.getElementById("chapterGrid");
+      grid.innerHTML = "";
+      LEVELS.forEach((lv, i) => {
+        const btn = document.createElement("button");
+        btn.className = "text-left p-4 rounded-xl border-2 border-amber-800/30 bg-white/55 hover:bg-amber-50 hover:border-amber-600 transition flex flex-col gap-1 shadow-sm";
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="font-cinzel text-xs font-bold uppercase tracking-wider text-amber-800">Chapter ${lv.chapter}</span>
+            <span class="text-xs">${progress.completed[i] ? "✅" : ""} ${progress.stars[i] ? "★" : ""}</span>
+          </div>
+          <div class="font-cinzel text-base font-bold text-stone-900">${lv.title}</div>
+          <div class="text-xs text-stone-600">${lv.subtitle}</div>
+          <div class="text-xs text-amber-900/80 mt-1">📜 Best: ${progress.scrollsBest[i]}/3</div>
+        `;
+        btn.addEventListener("click", () => {
+          AudioSys.init();
+          hideAllModals();
+          loadLevel(i);
+        });
+        grid.appendChild(btn);
+      });
+      document.getElementById("chapterSelect").classList.remove("hidden");
+    }
+
+    function openLevelComplete() {
+      AudioSys.fanfare();
+      STATE.mode = "complete";
+      showHUD(false);
+      const lv = STATE.level;
+      progress.completed[lv.id] = true;
+      progress.scrollsBest[lv.id] = Math.max(progress.scrollsBest[lv.id], STATE.scrollsCollected);
+
+      document.getElementById("lcBadge").textContent = `Chapter ${lv.chapter} Complete`;
+      document.getElementById("lcTitle").textContent = lv.title;
+      document.getElementById("lcSummary").textContent = lv.summary;
+      document.getElementById("lcScrolls").textContent = `${STATE.scrollsCollected}/${lv.scrolls.length}`;
+      document.getElementById("lcScore").textContent = STATE.score;
+      document.getElementById("lcStar").textContent = progress.stars[lv.id] ? "★ Quiz Star Earned" : "☆ Quiz Star";
+
+      const qEl = document.getElementById("quizQuestion");
+      const optsEl = document.getElementById("quizOptions");
+      const fbEl = document.getElementById("quizFeedback");
+      qEl.textContent = lv.quiz.q;
+      optsEl.innerHTML = "";
+      fbEl.classList.add("hidden");
+
+      lv.quiz.options.forEach((optText, oi) => {
+        const b = document.createElement("button");
+        b.className = "text-left text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-lg border border-amber-800/30 bg-white/80 hover:bg-amber-100/80 transition text-stone-900";
+        b.textContent = optText;
+        b.addEventListener("click", () => {
+          if (STATE.quizAnswered) return;
+          STATE.quizAnswered = true;
+          const ok = oi === lv.quiz.correct;
+          fbEl.classList.remove("hidden");
+          if (ok) {
+            b.className += " !bg-emerald-100 !border-emerald-600 !text-emerald-950 font-semibold";
+            fbEl.className = "mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5 bg-emerald-100 text-emerald-900 border border-emerald-400";
+            fbEl.textContent = "Correct! " + lv.quiz.explain;
+            if (!progress.stars[lv.id]) {
+              progress.stars[lv.id] = true;
+              STATE.score += 150;
+              document.getElementById("lcScore").textContent = STATE.score;
+            }
+            document.getElementById("lcStar").textContent = "★ Quiz Star Earned";
+            AudioSys.scroll();
+          } else {
+            b.className += " !bg-rose-100 !border-rose-500 !text-rose-950";
+            fbEl.className = "mt-3 text-xs sm:text-sm font-medium rounded-lg p-2.5 bg-amber-100 text-amber-950 border border-amber-400";
+            fbEl.textContent = "Good try! " + lv.quiz.explain;
+            AudioSys.hurt();
+          }
+        });
+        optsEl.appendChild(b);
+      });
+
+      document.getElementById("btnNext").textContent = lv.id < LEVELS.length - 1 ? "Next Chapter →" : "Claim the Crown ★";
+      document.getElementById("levelCompleteModal").classList.remove("hidden");
+    }
+
+    function openVictory() {
+      hideAllModals();
+      showHUD(false);
+      document.getElementById("vicScrolls").textContent = progress.scrollsBest.reduce((a, b) => a + b, 0);
+      document.getElementById("vicStars").textContent = progress.stars.filter(Boolean).length;
+      document.getElementById("vicScore").textContent = STATE.score;
+      document.getElementById("victoryModal").classList.remove("hidden");
+      AudioSys.fanfare();
+    }
+
+    document.getElementById("btnStart").addEventListener("click", () => { AudioSys.init(); STATE.score = 0; hideAllModals(); loadLevel(0); });
+    document.getElementById("btnChapters").addEventListener("click", openChapterSelect);
+    document.getElementById("btnCloseChapters").addEventListener("click", () => { hideAllModals(); document.getElementById("titleScreen").classList.remove("hidden"); });
+    document.getElementById("btnMenu").addEventListener("click", openChapterSelect);
+    document.getElementById("btnMute").addEventListener("click", () => {
+      AudioSys.muted = !AudioSys.muted;
+      document.getElementById("btnMute").textContent = AudioSys.muted ? "🔇" : "🔊";
+    });
+    document.getElementById("btnReplay").addEventListener("click", () => { hideAllModals(); loadLevel(STATE.levelIndex); });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      hideAllModals();
+      if (STATE.levelIndex < LEVELS.length - 1) loadLevel(STATE.levelIndex + 1);
+      else openVictory();
+    });
+    document.getElementById("btnRetry").addEventListener("click", () => { hideAllModals(); loadLevel(STATE.levelIndex); });
+    document.getElementById("btnGoChapters").addEventListener("click", openChapterSelect);
+    document.getElementById("btnPlayAgain").addEventListener("click", () => { AudioSys.init(); STATE.score = 0; hideAllModals(); loadLevel(0); });
+    document.getElementById("btnVicTitle").addEventListener("click", () => { hideAllModals(); document.getElementById("titleScreen").classList.remove("hidden"); });
+
+    // =========================================================================
+    // PARTICLES & PHYSICS
+    // =========================================================================
+    function burst(x, y, color, count = 12, speed = 150) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 40 + Math.random() * speed;
+        STATE.particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s - 45,
+          life: 0.4 + Math.random() * 0.45,
+          maxLife: 0.85,
+          r: 2.2 + Math.random() * 3,
+          color
+        });
+      }
+    }
+
+    function aabb(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function damagePlayer(dir = -1) {
+      const p = STATE.player;
+      if (p.invuln > 0 || STATE.mode !== "playing") return;
+      STATE.hearts -= 1;
+      p.invuln = 1.6;
+      p.vx = dir * 220;
+      p.vy = -260;
+      STATE.shake = 10;
+      AudioSys.hurt();
+      burst(p.x + p.w / 2, p.y + p.h / 2, "#ff7b54", 14, 160);
+      updateHUD();
+      if (STATE.hearts <= 0) {
+        STATE.mode = "gameover";
+        showHUD(false);
+        document.getElementById("gameOverModal").classList.remove("hidden");
+      }
+    }
+
+    const GRAVITY = 1380;
+    const MOVE_SPEED = 300;
+    const JUMP_VEL = -612;
+
+    function update(dt) {
+      STATE.time += dt;
+      if (STATE.mode !== "playing" || !STATE.level) return;
+
+      const lv = STATE.level;
+      const p = STATE.player;
+
+      for (const m of lv.movingPlatforms) {
+        const oldX = m.x;
+        m.x += m.dir * m.speed * dt;
+        if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
+        if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
+        m.vx = (m.x - oldX) / Math.max(dt, 0.0001);
+      }
+
+      for (const c of lv.crumbling) {
+        if (c.state === "shaking") {
+          c.timer -= dt;
+          if (c.timer <= 0) { c.state = "gone"; c.timer = c.respawn; }
+        } else if (c.state === "gone") {
+          c.timer -= dt;
+          if (c.timer <= 0) c.state = "solid";
+        }
+      }
+
+      for (const g of lv.gates) {
+        if (g.open && g.y > g.openY) g.y = Math.max(g.openY, g.y - 190 * dt);
+      }
+
+      const move = (STATE.inputs.right ? 1 : 0) - (STATE.inputs.left ? 1 : 0);
+      const accel = p.onGround ? 2250 : 1450;
+      if (move !== 0) {
+        p.vx += move * accel * dt;
+        p.vx = Math.max(-MOVE_SPEED, Math.min(MOVE_SPEED, p.vx));
+        p.facing = move;
+        if (p.onGround) p.runCycle += dt * 11;
+      } else {
+        const fric = p.onGround ? 2150 : 520;
+        if (Math.abs(p.vx) <= fric * dt) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * fric * dt;
+      }
+
+      if (p.onGround) p.coyote = 0.13;
+      else p.coyote = Math.max(0, p.coyote - dt);
+
+      if (STATE.inputs.jumpPressed) {
+        p.jumpBuf = 0.13;
+        STATE.inputs.jumpPressed = false;
+      } else {
+        p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+      }
+
+      if (p.jumpBuf > 0 && p.coyote > 0) {
+        p.vy = JUMP_VEL;
+        p.onGround = false;
+        p.coyote = 0;
+        p.jumpBuf = 0;
+        AudioSys.jump();
+        burst(p.x + p.w / 2, p.y + p.h, "#f0d49c", 6, 85);
+      }
+
+      if (!STATE.inputs.jump && p.vy < -220) p.vy += GRAVITY * 1.1 * dt;
+
+      p.vy += GRAVITY * dt;
+      if (p.vy > 860) p.vy = 860;
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+
+      const solids = [
+        ...lv.platforms,
+        ...lv.movingPlatforms,
+        ...lv.crumbling.filter(c => c.state !== "gone"),
+        ...lv.gates.filter(g => !g.open)
+      ];
+
+      p.x += p.vx * dt;
+      if (p.x < 0) { p.x = 0; p.vx = 0; }
+      if (p.x + p.w > lv.worldWidth) { p.x = lv.worldWidth - p.w; p.vx = 0; }
+      for (const s of solids) {
+        if (aabb(p, s)) {
+          if (p.vx > 0) p.x = s.x - p.w;
+          else if (p.vx < 0) p.x = s.x + s.w;
+          p.vx = 0;
+        }
+      }
+
+      p.onGround = false;
+      let riding = null;
+      p.y += p.vy * dt;
+      for (const s of solids) {
+        if (aabb(p, s)) {
+          if (p.vy > 0) {
+            p.y = s.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            if (s.vx) riding = s;
+            if (s.state === "solid") { s.state = "shaking"; s.timer = 0.65; }
+          } else if (p.vy < 0) {
+            p.y = s.y + s.h;
+            p.vy = 0;
+          }
+        }
+      }
+      if (riding) p.x += riding.vx * dt;
+
+      if (p.y > lv.worldHeight + 90) {
+        STATE.hearts -= 1;
+        STATE.shake = 9;
+        AudioSys.hurt();
+        updateHUD();
+        if (STATE.hearts <= 0) {
+          STATE.mode = "gameover";
+          showHUD(false);
+          document.getElementById("gameOverModal").classList.remove("hidden");
+        } else {
+          respawnPlayer(true);
+        }
+      }
+
+      for (const s of lv.scrolls) {
+        if (!s.collected && Math.hypot((p.x + p.w / 2) - s.x, (p.y + p.h / 2) - s.y) < 38) {
+          s.collected = true;
+          STATE.scrollsCollected += 1;
+          STATE.score += 100;
+          AudioSys.scroll();
+          burst(s.x, s.y, "#f7d469", 18, 175);
+          showScrollToast(s.ref, s.text, s.tip);
+          updateHUD();
+        }
+      }
+
+      for (const t of lv.tokens) {
+        if (!t.collected && Math.hypot((p.x + p.w / 2) - t.x, (p.y + p.h / 2) - t.y) < 30) {
+          t.collected = true;
+          STATE.score += 25;
+          AudioSys.token();
+          burst(t.x, t.y, "#f5e396", 9, 100);
+          updateHUD();
+        }
+      }
+
+      for (const cp of lv.checkpoints) {
+        if (!cp.active && Math.hypot((p.x + p.w / 2) - cp.x, (p.y + p.h) - cp.y) < 54) {
+          cp.active = true;
+          STATE.checkpoint = { x: cp.x - 14, y: cp.y };
+          AudioSys.checkpoint();
+          burst(cp.x, cp.y - 36, "#ffb703", 16, 130);
+          showMiniToast("Torch Brazier Lit!");
+        }
+      }
+
+      for (const l of lv.levers) {
+        if (!l.active && Math.hypot((p.x + p.w / 2) - l.x, (p.y + p.h) - l.y) < 50) {
+          l.active = true;
+          const gate = lv.gates.find(g => g.id === l.id);
+          if (gate) gate.open = true;
+          STATE.score += 50;
+          AudioSys.lever();
+          burst(l.x, l.y - 20, "#f4c45d", 14, 140);
+          showMiniToast("Approved Workman Gate Opened!");
+          updateHUD();
+        }
+      }
+
+      for (const h of lv.hazards) {
+        if (h.kind === "patrol" || h.kind === "ember" || h.kind === "shadow") {
+          h.x += h.dir * h.speed * dt;
+          if (h.x <= h.minX) { h.x = h.minX; h.dir = 1; }
+          if (h.x >= h.maxX) { h.x = h.maxX; h.dir = -1; }
+          if (aabb(p, { x: h.x - 12, y: h.y - 24, w: 24, h: 24 })) {
+            damagePlayer(p.x < h.x ? -1 : 1);
+          }
+        } else if (h.kind === "mist") {
+          h.y += h.dir * h.speed * dt;
+          if (h.y <= h.minY) { h.y = h.minY; h.dir = 1; }
+          if (h.y >= h.maxY) { h.y = h.maxY; h.dir = -1; }
+          if (aabb(p, { x: h.x - 32, y: h.y - 18, w: 64, h: 36 })) {
+            damagePlayer(p.x < h.x ? -1 : 1);
+          }
+        }
+      }
+
+      const pt = lv.portal;
+      if (Math.hypot((p.x + p.w / 2) - pt.x, (p.y + p.h) - pt.y) < 56) {
+        openLevelComplete();
+      }
+
+      for (let i = STATE.particles.length - 1; i >= 0; i--) {
+        const ptc = STATE.particles[i];
+        ptc.x += ptc.vx * dt;
+        ptc.y += ptc.vy * dt;
+        ptc.vy += 320 * dt;
+        ptc.life -= dt;
+        if (ptc.life <= 0) STATE.particles.splice(i, 1);
+      }
+
+      const targetX = Math.max(0, Math.min(lv.worldWidth - viewW, p.x - viewW * 0.36));
+      STATE.camX += (targetX - STATE.camX) * Math.min(1, dt * 6.5);
+      const targetY = Math.max(-120, Math.min(lv.worldHeight - viewH, p.y - viewH * 0.56));
+      STATE.camY += (targetY - STATE.camY) * Math.min(1, dt * 5);
+      if (STATE.shake > 0) STATE.shake = Math.max(0, STATE.shake - dt * 28);
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function drawBackground(lv) {
+      const pal = lv.palette;
+      const g = ctx.createLinearGradient(0, 0, 0, viewH);
+      g.addColorStop(0, pal.skyTop);
+      g.addColorStop(0.55, pal.skyMid);
+      g.addColorStop(1, pal.skyBot);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Stars for courtyard/night
+      if (lv.theme === "courtyard" || lv.theme === "watchtower") {
+        ctx.fillStyle = "rgba(255, 245, 215, 0.7)";
+        for (let i = 0; i < 42; i++) {
+          const sx = ((i * 197 + 43) % viewW);
+          const sy = ((i * 91 + 17) % (viewH * 0.45));
+          const r = (i % 3 === 0 ? 1.8 : 1.1) + Math.sin(STATE.time * 2 + i) * 0.35;
+          ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.5, r), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Sun / Moon glow
+      const sx = viewW * 0.72 - STATE.camX * 0.04;
+      const sy = viewH * 0.23;
+      const rg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 150);
+      rg.addColorStop(0, pal.sun);
+      rg.addColorStop(0.3, pal.sunGlow);
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(sx, sy, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.sun;
+      ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill();
+
+      const drawHills = (color, amp, freq, baseY, parallax) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, viewH);
+        for (let x = 0; x <= viewW + 40; x += 30) {
+          const wx = x + STATE.camX * parallax;
+          const y = baseY + Math.sin(wx * freq) * amp + Math.cos(wx * freq * 0.43) * (amp * 0.5);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(viewW, viewH);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawHills(pal.hillFar, 34, 0.0028, viewH * 0.62, 0.14);
+      drawHills(pal.hillMid, 26, 0.004, viewH * 0.72, 0.28);
+
+      // Stadium arches for Chapter 4
+      if (lv.theme === "stadium") {
+        ctx.fillStyle = "rgba(85, 38, 30, 0.35)";
+        const step = 170;
+        for (let x = -(STATE.camX * 0.3 % step) - step; x < viewW + step; x += step) {
+          ctx.fillRect(x, viewH * 0.56, 22, viewH * 0.44);
+          ctx.beginPath();
+          ctx.arc(x + step / 2, viewH * 0.58, step * 0.38, Math.PI, 0);
+          ctx.strokeStyle = "rgba(247, 196, 99, 0.22)";
+          ctx.lineWidth = 9;
+          ctx.stroke();
+        }
+      }
+
+      drawHills(pal.hillNear, 20, 0.0055, viewH * 0.85, 0.45);
+    }
+
+    function drawPlatform(p, pal) {
+      ctx.fillStyle = pal.groundBody;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = pal.groundTop;
+      ctx.fillRect(p.x - 2, p.y, p.w + 4, 11);
+      ctx.fillStyle = pal.groundTrim;
+      ctx.fillRect(p.x, p.y + 11, p.w, 5);
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      for (let bx = p.x + 14; bx < p.x + p.w - 14; bx += 42) {
+        ctx.fillRect(bx, p.y + 22, 26, 12);
+      }
+    }
+
+    function drawPlayer(p) {
+      if (p.invuln > 0 && Math.floor(STATE.time * 16) % 2 === 0) return;
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y + p.h);
+      ctx.scale(p.facing, 1);
+
+      const swing = p.onGround ? Math.sin(p.runCycle) * 6 * (Math.abs(p.vx) > 15 ? 1 : 0) : 5;
+
+      // Cloak
+      ctx.fillStyle = "#8f2f24";
+      ctx.beginPath();
+      ctx.moveTo(-4, -34);
+      ctx.quadraticCurveTo(-20 - Math.abs(p.vx) * 0.03, -20, -16 - Math.sin(STATE.time * 7) * 4, -5);
+      ctx.lineTo(-2, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = "#3a2618";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(-4 - swing, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(4 + swing, -2); ctx.stroke();
+
+      // Tunic
+      ctx.fillStyle = "#f2e5c9";
+      ctx.beginPath();
+      ctx.moveTo(-9, -35); ctx.lineTo(9, -35);
+      ctx.lineTo(12, -12); ctx.lineTo(-12, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Scroll satchel belt
+      ctx.fillStyle = "#c88d2c";
+      ctx.fillRect(-10, -23, 20, 4);
+      ctx.fillStyle = "#8a5a2b";
+      ctx.fillRect(-12, -21, 7, 10);
+
+      // Head
+      ctx.fillStyle = "#dba97c";
+      ctx.beginPath(); ctx.arc(0, -42, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#362216";
+      ctx.beginPath(); ctx.arc(0, -44, 9, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#e0a54a";
+      ctx.fillRect(-9, -46, 18, 3);
+      ctx.fillStyle = "#1f140c";
+      ctx.beginPath(); ctx.arc(4, -41, 1.5, 0, Math.PI * 2); ctx.fill();
+
+      // Warm lantern carried forward
+      const lx = 14 + swing * 0.2;
+      const ly = -22;
+      const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 36);
+      lg.addColorStop(0, "rgba(255, 224, 130, 0.85)");
+      lg.addColorStop(1, "rgba(255, 160, 40, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffd166";
+      ctx.fillRect(lx - 3, ly - 4, 6, 8);
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (!STATE.level) {
+        drawBackground(LEVELS[0]);
+        ctx.restore();
+        return;
+      }
+      const lv = STATE.level;
+      drawBackground(lv);
+
+      const sx = STATE.shake ? (Math.random() - 0.5) * STATE.shake : 0;
+      const sy = STATE.shake ? (Math.random() - 0.5) * STATE.shake : 0;
+      ctx.translate(-STATE.camX + sx, -STATE.camY + sy);
+
+      for (const p of lv.platforms) drawPlatform(p, lv.palette);
+      for (const m of lv.movingPlatforms) drawPlatform(m, lv.palette);
+      for (const c of lv.crumbling) {
+        if (c.state === "gone") continue;
+        ctx.save();
+        ctx.translate(c.state === "shaking" ? (Math.random() - 0.5) * 4 : 0, 0);
+        ctx.globalAlpha = c.state === "shaking" ? 0.72 : 1;
+        drawPlatform(c, lv.palette);
+        ctx.restore();
+      }
+
+      // Gates
+      for (const g of lv.gates) {
+        ctx.fillStyle = "#473526";
+        ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.strokeStyle = "#d99d3b";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(g.x + 2, g.y + 2, g.w - 4, g.h - 4);
+      }
+
+      // Levers
+      for (const l of lv.levers) {
+        ctx.fillStyle = "#3b2c20";
+        ctx.fillRect(l.x - 12, l.y - 8, 24, 8);
+        ctx.strokeStyle = l.active ? "#57cc99" : "#f4c45d";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y - 8);
+        ctx.lineTo(l.x + (l.active ? 14 : -14), l.y - 30);
+        ctx.stroke();
+        ctx.fillStyle = "#fff6db";
+        ctx.font = "600 11px Inter";
+        ctx.textAlign = "center";
+        ctx.fillText(l.active ? "Open!" : "Workman Lever", l.x, l.y - 38);
+      }
+
+      // Brazier Checkpoints
+      for (const cp of lv.checkpoints) {
+        ctx.fillStyle = "#4d3826";
+        ctx.fillRect(cp.x - 4, cp.y - 38, 8, 38);
+        ctx.fillStyle = "#6e5239";
+        ctx.fillRect(cp.x - 14, cp.y - 44, 28, 8);
+        if (cp.active) {
+          const glow = ctx.createRadialGradient(cp.x, cp.y - 54, 4, cp.x, cp.y - 54, 42);
+          glow.addColorStop(0, "rgba(255, 200, 75, 0.9)");
+          glow.addColorStop(1, "rgba(255, 110, 20, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(cp.x, cp.y - 54, 42 + Math.sin(STATE.time * 7) * 3, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "24px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🔥", cp.x, cp.y - 44);
+        }
+      }
+
+      // Exit Arch / Laurel Crown Altar
+      const pt = lv.portal;
+      const archW = pt.isCrown ? 94 : 70;
+      const archH = pt.isCrown ? 120 : 98;
+      const glow = ctx.createRadialGradient(pt.x, pt.y - archH / 2, 10, pt.x, pt.y - archH / 2, archW);
+      glow.addColorStop(0, "rgba(255, 228, 130, 0.88)");
+      glow.addColorStop(1, "rgba(255, 185, 50, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y - archH / 2, archW, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = pt.isCrown ? "#f5c85b" : "#e3d3b1";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(pt.x - archW / 2, pt.y);
+      ctx.lineTo(pt.x - archW / 2, pt.y - archH * 0.55);
+      ctx.arc(pt.x, pt.y - archH * 0.55, archW / 2, Math.PI, 0);
+      ctx.lineTo(pt.x + archW / 2, pt.y);
+      ctx.stroke();
+      if (pt.isCrown) {
+        ctx.font = "34px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("👑", pt.x, pt.y - 56 + Math.sin(STATE.time * 3) * 5);
+      }
+
+      // Tokens
+      for (const t of lv.tokens) {
+        if (t.collected) continue;
+        const bob = Math.sin(STATE.time * 4 + t.x * 0.02) * 5;
+        ctx.font = "20px serif";
+        ctx.textAlign = "center";
+        const icon = t.kind === "shield" ? "🛡️" : t.kind === "lamp" ? "🪔" : t.kind === "laurel" ? "🏅" : "✨";
+        ctx.fillText(icon, t.x, t.y + bob);
+      }
+
+      // Verse Scrolls
+      for (const s of lv.scrolls) {
+        if (s.collected) continue;
+        const bob = Math.sin(STATE.time * 3.5 + s.x * 0.01) * 6;
+        const rg = ctx.createRadialGradient(s.x, s.y + bob, 4, s.x, s.y + bob, 32);
+        rg.addColorStop(0, "rgba(255, 226, 122, 0.85)");
+        rg.addColorStop(1, "rgba(255, 200, 70, 0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(s.x, s.y + bob, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "26px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("📜", s.x, s.y + 9 + bob);
+      }
+
+      // Hazards
+      for (const h of lv.hazards) {
+        if (h.kind === "ember") {
+          ctx.font = "26px serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🔥", h.x, h.y + Math.sin(STATE.time * 10) * 2);
+        } else if (h.kind === "patrol" || h.kind === "shadow") {
+          ctx.fillStyle = "#261c24";
+          ctx.beginPath(); ctx.arc(h.x, h.y - 14, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ff6b6b";
+          ctx.fillRect(h.x - 6, h.y - 17, 4, 4);
+          ctx.fillRect(h.x + 2, h.y - 17, 4, 4);
+        } else if (h.kind === "mist") {
+          ctx.fillStyle = "rgba(215, 225, 235, 0.52)";
+          ctx.beginPath(); ctx.ellipse(h.x, h.y, 38, 18, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      drawPlayer(STATE.player);
+
+      for (const ptc of STATE.particles) {
+        ctx.globalAlpha = Math.max(0, ptc.life / ptc.maxLife);
+        ctx.fillStyle = ptc.color;
+        ctx.beginPath(); ctx.arc(ptc.x, ptc.y, ptc.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    let lastTime = 0;
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
